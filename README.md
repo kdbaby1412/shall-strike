@@ -12,7 +12,7 @@ A 2D anime chibi side-scrolling shooter for the browser: 6 Shalls, 10 stages, 10
 
 On a computer, Settings has a switch that turns controllers on or off.
 
-Four levels are on the character screen: Shall Chill (easy), Shall Fight (normal), Shall Strike (hard) and Shall Perish (maniac). Every stage is harder than the one before, and harder levels give more points and rarer cards. The first win over Stage 10 always gives an Ultra card, one time only.
+Four levels are on the character screen: Shall Chill (easy), Shall Fight (normal), Shall Strike (hard) and Shall Perish (maniac). Every stage is harder than the one before, and harder levels give more points and rarer cards. On the two hard levels monsters come in packs (`PACKS` in `game.js`), about twice as many, and on Shall Perish skills take longer to refill. The first win over Stage 10 always gives an Ultra card, one time only.
 
 ## Run it
 
@@ -23,6 +23,10 @@ python3 -m http.server
 ```
 
 then open http://localhost:8000
+
+## Accounts
+
+On the website, a player can make an account with an ID and a password (the Account tab on the home screen). Stages, cards, songs, scores, name and outfit are then saved online and follow the player to any device. The password is scrambled on the player's device and never sent. There is no email, so a lost password cannot be reset. The server part is in `cloudflare/worker.js`.
 
 ## Ladder
 

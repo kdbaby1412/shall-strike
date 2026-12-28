@@ -6,7 +6,7 @@ const { min, max, sin, cos, PI, floor, abs, hypot, atan2, sqrt } = Math;
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const pick = a => a[floor(Math.random() * a.length)], clamp = (v, a, b) => min(b, max(a, v)), three = [0, 1, 2];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('shall-' + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem('shall-' + k, JSON.stringify(v)) } catch {} } };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('shall-' + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem('shall-' + k, JSON.stringify(v)) } catch {} this.on?.(k) } };
 const { STORY, SKINS, STAGES, BOSSES, META } = window;
 const WK = 10, WEEK = window.WEEKS[0], SG = s => s === WK ? WEEK : STAGES[s]; // the weekly boss has a stage of its own, number 10; the newest one stands first in WEEKS (story.js)
 
@@ -107,22 +107,22 @@ const GY = 25; // height above the ground at which every shot travels, whatever 
 // how each outfit gets around: a broom, wings, a board, a rolling barrel, plain levitation or her own feet
 const lift = () => { const v = SKINS[skin].mv; return v === 'broom' ? 4 + sin(T * 3) * 2 : v === 'fly' ? 6 + sin(T * 9.4) * 2 : v === 'board' ? 4 + sin(T * 4) * .9 : v === 'float' ? 6 + sin(T * 2.2) * 2.4 : v === 'barrel' ? 18 : 0 };
 const tipX = () => PX + SKINS[skin].mz[0] * SK, tipY = () => P.y - lift() - SKINS[skin].mz[1] * SK, SK = .92;
-// the four difficulty levels, set so that a robot player wins about 80, 70, 50 and under 40 of 100 boss fights. drop: the chance in % of each kind of card for a win, adding up to 100. ease: time between boss attacks, shot/fly: speed of shots in boss fights and before them, hp: boss health, foes: how busy a stage is, inv: safe seconds after a hit, heli: time between helicopters, pts: points. Only on the two hard levels: rage: boss health at which the second form starts (else half), pair: chance that a plain attack is followed by a second one, ult: the boss has an ultimate skill (2: it comes back, and big skills follow each other), hearts: fewer hearts in the crates
+// the four difficulty levels, set so that a robot player wins about 80, 70, 50 and under 40 of 100 boss fights. drop: the chance in % of each kind of card for a win, adding up to 100. ease: time between boss attacks, shot/fly: speed of shots in boss fights and before them, hp: boss health, foes: how busy a stage is, inv: safe seconds after a hit, heli: time between helicopters, pts: points. Only on the two hard levels: rage: boss health at which the second form starts (else half), pair: chance that a plain attack is followed by a second one, ult: the boss has an ultimate skill (2: it comes back, and big skills follow each other), many: how often a wave is a whole pack, wave: time between waves, purse: points per monster, so that scores stay fair next to older ones, refill: how much longer the skills take to refill, hearts: fewer hearts in the crates
 const MODES = [
-  { n: 'Chill', e: 'Easy', d: 'Slower bosses, more drops. Points ×0.7', ease: .85, shot: 1.24, fly: .82, hp: 1.03, foes: .72, inv: 1.7, heli: .8, pts: .7, drop: { ultra: .5, legendary: 3, rare: 26.5, normal: 70 } },
-  { n: 'Fight', e: 'Normal', d: 'The way it is meant to be played. Points ×1', ease: .82, shot: 1.28, fly: .9, hp: 1.06, foes: 1, inv: 1.5, heli: 1, pts: 1, drop: { ultra: 1, legendary: 6, rare: 30, normal: 63 } },
-  { n: 'Strike', e: 'Hard', d: 'Smarter bosses with an ultimate skill. Points ×1.5', ease: .66, shot: 1.39, fly: 1.03, hp: 1.29, foes: 1.38, inv: 1.25, heli: 1.1, pts: 1.5, rage: .65, pair: .58, ult: 1, drop: { ultra: 2, legendary: 10, rare: 35, normal: 53 } },
-  { n: 'Perish', e: 'Maniac', d: 'Furious bosses, but the best cards. Points ×2', ease: .62, shot: 1.41, fly: 1.1, hp: 1.36, foes: 1.6, inv: 1.22, heli: 1.1, pts: 2, rage: .75, pair: .75, ult: 2, hearts: .5, drop: { ultra: 5, legendary: 15, rare: 38, normal: 42 } },
+  { n: 'Chill', e: 'Easy', d: 'Slower bosses, more drops. No shame. Points ×0.7', ease: .85, shot: 1.24, fly: .82, hp: 1.03, foes: .72, inv: 1.7, heli: .8, pts: .7, drop: { ultra: .5, legendary: 3, rare: 26.5, normal: 70 } },
+  { n: 'Fight', e: 'Normal', d: 'The way I play it. Points ×1', ease: .82, shot: 1.28, fly: .9, hp: 1.06, foes: 1, inv: 1.5, heli: 1, pts: 1, drop: { ultra: 1, legendary: 6, rare: 30, normal: 63 } },
+  { n: 'Strike', e: 'Hard', d: 'Twice the monsters. Meaner bosses. Points ×1.5', ease: .66, shot: 1.39, fly: 1.2, hp: 1.29, foes: 1.7, inv: 1.25, heli: 1.1, pts: 1.5, rage: .65, pair: .58, ult: 1, hearts: .6, many: .5, wave: .8, purse: .38, drop: { ultra: 2, legendary: 10, rare: 35, normal: 53 } },
+  { n: 'Perish', e: 'Maniac', d: 'Monster packs. Slow skills. Best cards. Points ×2', ease: .62, shot: 1.41, fly: 1.3, hp: 1.36, foes: 2, inv: 1.22, heli: 1.1, pts: 2, rage: .75, pair: .75, ult: 2, many: .65, wave: .75, purse: .34, hearts: .4, refill: 1.25, drop: { ultra: 5, legendary: 15, rare: 38, normal: 42 } },
 ];
 // the weekly boss has one level only: like Maniac, with its own numbers
-const WKM = { ...MODES[3], ...window.WEEKS[0].tune }; let wk = { mid: 0 };
+const WKM = { ...MODES[3], hearts: .5, refill: 1, ...window.WEEKS[0].tune }; let wk = { mid: 0 };
 let lvl = MODES[store.get('mode', 1)] ? +store.get('mode', 1) : 1, M = MODES[lvl];
 const GRIT = [.94, .9, .7, .74, .98, 1.08, 1.08, .98, .82, .92, .92], climb = (a, b) => a + (b - a) * min(9, stage) / 9, grit = () => (GRIT[stage] || 1) * M.ease * climb(1.24, .82); // climb: from the first stage to the last, every stage is a step harder // time between a boss's attacks: lower is harder
-const hard = () => phase === 'run' ? (.27 + stage * .067) * M.foes : .85 + stage * .04; // bosses are hard from the very first one
+const hard = () => phase === 'run' ? min(1.25, (.27 + stage * .067) * M.foes) : .85 + stage * .04; // bosses are hard from the very first one
 
 // ---------- level ----------
 const solidAt = (l, wx) => l === 2 || segs.some(s => s.l === l && wx >= s.a && wx <= s.b);
-let made = [0, 0, 0];
+let made = [0, 0, 0], rushed = 0; // rushed: this stage's monster rush has begun
 function build() {
   const bossy = phase !== 'run';
   for (let l = 0; l < 3; l++) while (made[l] < cam + W + 500) {
@@ -150,8 +150,9 @@ const DEF = { // hp, hit box w,h, score, picture, size
   ghost: [7, 44, 46, 300, 'm_ghost', .66], armor: [20, 48, 58, 600, 'm_armor', .82], tank: [36, 84, 60, 1200, 'm_tank', 1], wolf: [5, 62, 34, 200, 'm_wolf', .6], bomb: [1, 30, 32, 120, null, 1],
 };
 const FLY = { bat: 1, broom: 1, ghost: 1, book: 1 };
+const THIN = .95; // the many monsters of Hard and Maniac fall a little faster one by one
 function spawn(k, lane, dx = 0, o = {}) {
-  const d = DEF[k], hp = Math.ceil(d[0] * (1 + hard() * 1.1)), e = { k, lane, x: W + 50 + dx, y: lanes[lane] - (FLY[k] ? 30 : 0), fly: FLY[k], hp, mh: hp, w: d[1], h: d[2], pts: d[3], t: 0, c: rnd(.5, 1.2), f: rnd(9), hit: 0, ...o };
+  const d = DEF[k], hp = Math.ceil(d[0] * (1 + hard() * 1.1) * (horde() && !WMON[k] ? THIN : 1)), e = { k, lane, x: W + 50 + dx, y: lanes[lane] - (FLY[k] ? 30 : 0), fly: FLY[k], hp, mh: hp, w: d[1], h: d[2], pts: d[3], t: 0, c: rnd(.5, 1.2), f: rnd(9), hit: 0, ...o };
   foes.push(e); return e;
 }
 const open = dx => three.filter(l => { const x = cam + W + 50 + dx; return solidAt(l, x - 30) && solidAt(l, x + 40) }), lane = (dx = 0) => pick(open(dx));
@@ -168,6 +169,19 @@ const WAVES = {
   mix() { spawn('skel', lane()); spawn('bat', rnd(3) | 0, 50); if (stage) spawn('pump', lane(110), 110); if (stage > 6) spawn('book', lane(180), 180) },
 };
 const BAG = [['skels', 5, 0, 0], ['bats', 4, 0, 5], ['book', 3, 0, 12], ['broom', 3, 0, 18], ['mix', 3, 0, 24], ['pumps', 4, 1, 0], ['ghost', 3, 1, 8], ['wolves', 3, 2, 6], ['armor', 3, 2, 12], ['tank', 2, 3, 16]];
+// Hard and Maniac: packs of monsters in formation, like in the weekly boss's stage. Every pack leaves a way through: a free level, or a gap in time
+const horde = () => M.many && stage !== WK, stand = (k, l, dx, o) => FLY[k] || open(dx).includes(l) ? spawn(k, l, dx, o) : spawn('bat', l, dx, o);
+const PACKS = {
+  wall() { const f = rnd(3) | 0, k = stage > 0 && rnd() < .5 ? 'pump' : 'skel'; for (const l of but(f)) for (let i = 0; i < 3; i++) stand(k, l, i * 44) },
+  stairs() { const up = rnd() < .5; for (let i = 0; i < 6; i++) stand(i % 2 ? 'skel' : 'bat', [0, 1, 2, 2, 1, 0][up ? i : (i + 3) % 6], i * 46) },
+  flock() { const s = rnd(3) | 0; for (let i = 0; i < 7; i++) spawn('bat', (s + (i / 2 | 0)) % 3, i * 34) },
+  hunt() { const l = rnd(3) | 0, d = pick([1, 2]), n = 3 + (lvl > 2) + (stage > 5); for (let i = 0; i < n; i++) warn(stage > 1 && i % 2 ? 'wolf' : 'broom', (l + i * d) % 3, i * .5) },
+  readers() { const f = rnd(3) | 0; for (const l of but(f)) spawn('book', l, l * 24); stand('skel', f, 90); stand('skel', f, 134) },
+  haunt() { const s = rnd(3) | 0; spawn('ghost', s); spawn('bat', (s + 1) % 3, 60); spawn('ghost', (s + 2) % 3, 130); if (stage > 4) spawn('bat', s, 180) },
+  guard() { const l = lane(); spawn('armor', l); for (const [i, k] of ['skel', 'pump', 'skel'].entries()) stand(k, l, 62 + i * 42); for (const o of but(l)) spawn('bat', o, 40 + o * 30) },
+  convoy() { spawn('tank', 2); for (let i = 0; i < 4; i++) stand(i % 2 ? 'skel' : 'bat', i % 2, 30 + i * 40) },
+};
+const PBAG = [['wall', 5, 0, 0], ['stairs', 4, 0, 0], ['flock', 3, 0, 6], ['hunt', 3, 0, 10], ['readers', 3, 0, 14], ['haunt', 3, 1, 8], ['guard', 3, 2, 12], ['convoy', 2, 3, 16]];
 const len = () => stage === WK ? wk.mid ? 66 : 30 : 38 + stage * 2.4, rate = () => 2 - stage * .045, bv = () => pace * (.98 + .34 * hard()) * (boss ? M.shot * climb(.94, 1.07) : M.fly * climb(.94, 1.06));
 function shootAt(x, y, v, o = {}) { eb.push({ x, y, vx: -v * bv(), vy: 0, r: 4, t: 0, c: RED, y0: y, ...o }); Snd.play('eshoot', .16) }
 function aimed(x, y, v, off = 0, o) { const a = atan2(P.y - 24 - y, PX - x) + off; shootAt(x, y, 0, { vx: cos(a) * v * bv(), vy: sin(a) * v * bv(), ...o }) }
@@ -357,13 +371,13 @@ function hurtFoe(e, d) {
   if (e.hp > 0) return;
   if (e.boss) { settle(e); e.dying = 1; e.ult = 0; eb = []; tel = []; acts = []; imp = { t: 0, x: e.x, y: e.y - 44, c: bc(e), e }; words.push({ x: W * .5, y: H * .4, t: 0, v: .55, s: '撃破!', c: '#ffd34d', z: 58, r: -.08 }); kick(14); if (cut && !cut.me) cut = null; for (const f of foes) if (f !== e) { f.gone = 1; boom(f.x, f.y - 20) } add(e.pts); Snd.play('bigboom', .8); stop = .34; for (const k in B) B[k] = min(B[k], .1); return }
   e.gone = 1; const m = e.fly ? e.y : e.y - e.h / 2, big = e.mh > 30;
-  if (e.k === 'bomb') { boom(e.x, m, 2.2); Snd.play('bigboom', .6); kick(8); for (const f of foes) if (f !== e && hypot(f.x - e.x, f.y - e.y) < 120) hurtFoe(f, 12); add(e.pts); return }
+  if (e.k === 'bomb') { boom(e.x, m, 2.2); Snd.play('bigboom', .6); kick(8); for (const f of foes) if (f !== e && hypot(f.x - e.x, f.y - e.y) < 120) hurtFoe(f, 12); add(e.pts * purse()); return }
   boom(e.x, m, big ? 1.1 : .62, pick(['boom', 'pop'])); Snd.play(big ? 'bigboom' : 'boom', big ? .6 : .4, rnd(.9, 1.2)); kick(big ? 7 : 2); stop = big ? .06 : .015;
-  combo++; comboT = 2.8; kills++; add(e.pts); if (combo === 25 || combo === 60) { B.fury = max(B.fury, 6); say(PX + 40, P.y - 80, 'FEVER', '#ffd34d', 24); Snd.play('power', .6, 1.3) }
+  combo++; comboT = 2.8; kills++; add(e.pts * purse()); if (combo === 25 || combo === 60) { B.fury = max(B.fury, 6); say(PX + 40, P.y - 80, 'FEVER', '#ffd34d', 24); Snd.play('power', .6, 1.3) }
   if (--dropIn <= 0 || big) { dropIn = 6 + (stage >> 2); drop(e.x, m, e.lane) }
 }
 let base = 0, fightT = 0, top3 = 0, bonus = null; // score when this stage began, seconds of boss fight, score at the three minute mark, extra points for a win
-const pts = p => Math.round(p * M.pts), add = p => { score += pts(p * min(8, 1 + floor(combo / 5))) };
+const purse = () => horde() && !boss ? M.purse : 1, pts = p => Math.round(p * M.pts), add = p => { score += pts(p * min(8, 1 + floor(combo / 5))) };
 
 // ---------- things to pick up ----------
 const ITEM = { // colour, word
@@ -396,7 +410,7 @@ function hurtMe(w) {
 }
 function skill(i) {
   if (mode !== 'play' || ch[i] < 1 || P.dead || cut || phase === 'clear') return;
-  ch[i]--; if (ch[i] < 1) cds[i] = CD[i]; const k = SKINS[skin][i ? 'e' : 'q']; Snd.play(i ? 'slow' : 'power', .6); if (tuto < 9) $('hint').textContent = '';
+  ch[i]--; if (ch[i] < 1) cds[i] = CD[i] * (M.refill || 1); const k = SKINS[skin][i ? 'e' : 'q']; Snd.play(i ? 'slow' : 'power', .6); if (tuto < 9) $('hint').textContent = '';
   ghosts = []; cut = { me: 1, i, t: 0, en: k[0], jp: k[1], go: () => cast(skin, i) };
 }
 const foesNow = () => foes.filter(e => !e.gone && !e.dying && e.x < W + 30), mid = e => e.fly ? e.y : e.y - e.h / 2;
@@ -470,20 +484,20 @@ async function begin(s, fresh, atBoss) {
   try { await Promise.all(all.map(f => load(f).then(() => { bar.style.width = ++n / all.length * 100 + '%' }))) } catch { $('load').querySelector('p').textContent = 'Some pictures did not load. Check your connection.'; $('retry').hidden = false; $('retry').onclick = () => { $('retry').hidden = true; $('load').querySelector('p').textContent = 'Loading'; begin(s, fresh, atBoss) }; return }
   $('load').hidden = true; for (const f in IMG) if (/^\d+_/.test(f) && parseInt(f) !== s) { delete IMG[f]; delete wait[f] }
   { const K = SKINS[skin], tx = K.q[1] + K.e[1] + (s === WK ? [...SKILL, ...MOVES.piano, ...FORM2.piano, FORM.piano].filter(Array.isArray).map(m => m[1]).join('') + '第二幕今週の強敵' : [...MOVES[SG(s).boss], ...FORM2[SG(s).boss]].filter(Array.isArray).map(m => m[1]).join('') + FORM[SG(s).boss][1] + ULT[SG(s).boss][1]) + '第二形態奥義撃破'; document.fonts?.load?.('40px "Dela Gothic One"', tx).catch(() => {}) } // the lettering of this stage, so no sign shows up in a plain font
-  stage = s; wk = { mid: atBoss && atBoss !== 'mid' ? 1 : 0 }; phase = 'run'; st = 0; next = 1.6; heliT = 9; reset(); cds[0] = cds[1] = 0; ch[0] = ch[1] = 1; dropIn = 4;
+  stage = s; wk = { mid: atBoss && atBoss !== 'mid' ? 1 : 0 }; phase = 'run'; st = 0; rushed = 0; next = 1.6; heliT = 9; reset(); cds[0] = cds[1] = 0; ch[0] = ch[1] = 1; dropIn = 4;
   base = score; fightT = top3 = 0; if (fresh) { score = base = 0; P.gun = 1 + min(2, s >> 1); kills = 0 } P.hp = 5; P.inv = 1.5; resize(); build(); if (s < 9) stagePics(s + 1).forEach(f => /^b_|^face/.test(f) && load(f).catch(() => {}));
   if (atBoss) { made = [-100, -100, -100]; segs = []; decor = []; build(); st = len() + 1; P.gun = min(5, 2 + (s >> 2)) } if (s !== WK) { store.set('stage', max(store.get('stage', 0), s)); store.set('last', s) } Snd.music(SG(s).song); Snd.ready('boss' + (s + 1)); tuto = 9; $('hint').textContent = '';
   const go = () => { mode = 'play'; show(); if (!atBoss) card(SG(s).jp, SG(s).en); if (s === 0 && fresh && !atBoss) { tuto = 1; hint() } };
   if (s === 0 && fresh && !atBoss) talk(STORY.open, null, go); else go();
 }
-function hint() { $('hint').textContent = tuto === 1 ? (touch ? 'Tap a higher level to jump. Nothing can hit you as a jump starts' : padLive ? 'Push up to jump. Nothing can hit you as a jump starts' : 'Press the up arrow to jump. Nothing can hit you as a jump starts') : tuto === 2 ? (touch ? 'Every tap fires a beam' : padLive ? `Press ${keySet().f} to fire a beam. She also shoots by herself` : 'Press Space or click to fire a beam. She also shoots by herself') : tuto === 3 ? (touch ? 'Tap a skill button' : padLive ? `Press ${keySet()[0]} or ${keySet()[1]} to use a skill` : 'Press A or D to use a skill') : '' }
+function hint() { $('hint').textContent = tuto === 1 ? (touch ? 'Tap a higher level. Nothing hits me as I jump' : padLive ? 'Push up. Nothing hits me as I jump' : 'Press the up arrow. Nothing hits me as I jump') : tuto === 2 ? (touch ? 'Every tap is a big beam' : padLive ? `Press ${keySet().f} to fire a big beam. The small shots are on me` : 'Space or click for a big beam. The small shots are on me') : tuto === 3 ? (touch ? 'Tap a round button. My favourite part' : padLive ? `Press ${keySet()[0]} or ${keySet()[1]} for a skill. My favourite part` : 'A or D for a skill. My favourite part') : '' }
 let cardT = 0;
 function card(p, b, c1, ink) { const c = $('card'); c.querySelector('p').textContent = p; c.querySelector('.big').textContent = b; c.style.setProperty('--cb', c1 || ''); c.style.setProperty('--ci', ink || ''); c.hidden = true; void c.offsetWidth; c.hidden = false; cardT = 1.7 }
 function won() { phase = 'clear'; bonus = { hearts: pts(P.hp * 500), time: pts(max(0, floor(120 - fightT)) * 25) }; score += bonus.hearts + bonus.time; endT = 1.1; $('boss').hidden = true; eb = []; tel = []; Snd.music(null); Snd.play('power', .7) }
 function over(win) {
   mode = 'over'; if (stage === WK) return wkOver(); const b = store.get('best', 0), nb = score > b; if (nb) store.set('best', score); const o = $('over'), ab = !win && phase === 'boss';
   o.querySelector('h2').textContent = win ? 'Good morning' : 'Down'; $('msg').textContent = win ? 'The clock says 8:00. Everybody turned up.' : `${ab ? BOSSES[SG(stage).boss].n + ' won this round.' : `You fell at ${SG(stage).en}.`}`;
-  o.classList.toggle('win', !!win); $('final').textContent = score.toLocaleString('en') + (nb ? '  New best' : ''); $('again').textContent = win ? 'Play again' : ab ? 'Fight the boss again' : 'Try this stage again';
+  o.classList.toggle('win', !!win); $('final').textContent = score.toLocaleString('en') + (nb ? '  New best' : ''); $('again').textContent = win ? 'Play again' : ab ? 'Rematch' : 'Try again';
   $('wback').hidden = true; $('again').onclick = () => { Snd.play('click', .5); win ? choose() : begin(stage, true, ab) }; show(); $('again').focus({ preventScroll: true });
 }
 function wkOver() { // down against the weekly boss: the score counts all the same
@@ -597,7 +611,7 @@ function rows() {
   const at = e ? l.findIndex(x => w ? x.me : x.id === e.id) : -1, box = $('llist'); box.innerHTML = '';
   l.slice(0, 10).forEach((x, i) => row(x, i + 1, w ? x.me : e && x.id === e.id)); if (e && (at < 0 || at > 9)) row(e, '…', true);
   if (!l.length) { const p = document.createElement('li'); p.className = 'none'; p.textContent = 'Nobody has beaten this stage yet. Be the first.'; box.append(p) }
-  $('lnote').textContent = w ? 'World ranking' : lad.off ? 'The world ranking did not answer. These are the best scores on this device.' : 'Best scores on this device';
+  $('lnote').textContent = w ? 'World ranking' : lad.off ? 'The world ranking is napping. These are the scores on this device.' : 'Best scores on this device';
 }
 function row(x, n, mine, box = $('llist')) { const li = document.createElement('li'), k = SKINS[x.k] || SKINS[0]; li.innerHTML = '<b></b><i></i><span></span><em></em>'; if (mine) li.className = 'me'; li.children[0].textContent = n; li.children[1].style.backgroundImage = `url(art/face_sh_${k.id}.webp)`; li.children[2].textContent = x.n; li.children[3].textContent = x.s.toLocaleString('en'); box.append(li) }
 function rename() { const n = tidy($('lname').value); store.set('name', n); if (!lad.mine) return; lad.mine.n = n || 'Shall'; keep(lad.mine); rows() }
@@ -642,7 +656,7 @@ function director(dt) {
   if (phase === 'run') {
     if (roll < 1) roll = min(1, roll + dt * .8);
     if (st > len()) { phase = 'warn'; endT = 1.7; fillFloors(); Snd.music(null) }
-    else if ((next -= dt) < 0) { const bag = stage === WK ? WBAG.filter(b => st >= b[3]) : BAG.filter(b => stage >= b[2] && st >= b[3]); let r = rnd(bag.reduce((s, b) => s + b[1], 0)); const w = bag.find(b => (r -= b[1]) < 0) || bag[0]; (stage === WK ? WWAVE : WAVES)[w[0]](); next = rate() * (1.15 - .35 * st / len()) * rnd(.85, 1.2) + (['tank', 'armor', 'amps', 'drums', 'band'].includes(w[0]) ? .9 : 0) }
+    else if ((next -= dt) < 0) { if (horde() && foes.length > 15) { next = .3; return } const pack = horde() && rnd() < M.many * (stage > 8 ? .5 : 1), bag = (stage === WK ? WBAG : pack ? PBAG : BAG).filter(b => stage >= b[2] && st >= b[3]), rush = horde() && st > len() * .55 && st < len() * .55 + 9; if (rush && !rushed) { rushed = 1; say(W * .62, max(46, lanes[0] - 34), 'Monster rush', '#ff8a5c', 20); Snd.play('warn', .4) } let r = rnd(bag.reduce((s, b) => s + b[1], 0)); const w = bag.find(b => (r -= b[1]) < 0) || bag[0]; (stage === WK ? WWAVE : pack ? PACKS : WAVES)[w[0]](); next = rate() * (horde() ? rush ? .62 : M.wave * climb(.82, 1.6) * (stage > 8 ? 1.2 : 1) : 1) * (1.15 - .35 * st / len()) * rnd(.85, 1.2) + (['tank', 'armor', 'amps', 'drums', 'band'].includes(w[0]) ? .9 : 0) }
   } else if (phase === 'warn') {
     const far = segs.some(q => q.a - cam > 92); roll = far ? min(1.8, roll + dt * 2) : max(0, roll - dt / 1.2); if (!far) endT -= dt;
     if (endT < 0 && !foes.some(e => e.x > PX - 40)) { roll = 0; eb = []; const mini = stage === WK && !wk.mid, k = mini ? WEEK.mid : SG(stage).boss, fight = () => { mode = 'play'; phase = 'boss'; Snd.music(mini ? WEEK.midsong : 'boss' + (stage + 1)); heliT = 7; show(); card(BOSSES[k].t, BOSSES[k].n, `rgb(${BOSSES[k].c})`); Snd.play('warn', .5) };
@@ -1167,7 +1181,7 @@ function cutIn() {
 const ico = (i, k = skin) => `art/i_${SKINS[k].id}_${i ? 'e' : 'q'}.webp`;
 let hudKey = '', trail = 1;
 function hud() { $('skills').classList.toggle('thin', touch && W > H && !!boss && !boss.dying && boss.lane === 2 && phase === 'boss');
-  for (const i of [0, 1]) { const b = $('s' + i), p = ch[i] ? 1 : clamp(1 - cds[i] / CD[i], 0, 1); b.style.setProperty('--p', p.toFixed(2)); b.classList.toggle('ready', ch[i] > 0); b.dataset.n = ch[i] }
+  for (const i of [0, 1]) { const b = $('s' + i), p = ch[i] ? 1 : clamp(1 - cds[i] / CD[i] / (M.refill || 1), 0, 1); b.style.setProperty('--p', p.toFixed(2)); b.classList.toggle('ready', ch[i] > 0); b.dataset.n = ch[i] }
   if (boss) { const q = max(0, boss.hp / boss.mh), bx = $('boss'); trail = trail > q ? max(q, trail - .006) : q; bx.style.setProperty('--hp', q); bx.style.setProperty('--tr', trail); const mv = boss.mvt != null; bx.style.setProperty('--m2', mv ? '50%' : (M.rage || .5) * 100 + '%'); bx.style.setProperty('--m1', M.ult && !boss.mini ? '25%' : '-9%'); bx.style.setProperty('--m3', mv ? '75%' : '-9%'); bx.classList.toggle('rage', !!boss.raged); $('bhp').textContent = `${Math.ceil(max(0, boss.hp))} / ${boss.mh}` }
   $('prog').firstElementChild.style.width = (phase === 'run' ? min(100, st / len() * 100) : 100) + '%';
   const k = [P.hp, score, P.gun, combo, P.shield, B.fury > 0, skin, boss?.k].join(); if (k === hudKey) return; hudKey = k;
@@ -1385,7 +1399,7 @@ function weekly() {
   M = MODES[lvl]; if (wkOpen(WEEK) && store.get('wkseen', '') !== WEEK.id) return film(); mode = 'weekly'; Snd.get('title'); Snd.music('title'); show(); $('weekly').scrollTop = 0; paintWeekly(); wkFetch();
 }
 function paintWeekly() {
-  const open = wkOpen(WEEK), own = mine(); $('weekly').classList.toggle('shut', !open); if (!open) $('wabout').innerHTML = `${WEEK.name}'s week is over and his stage is closed. This is the final ladder. <b>The next weekly boss is on the way.</b>`; $('wcards').innerHTML = CARDS.filter(c => c.wk === WEEK.id).map(c => `<i class="${c.r}${own[c.id] ? '' : ' no'}" style="background-image:url(art/cards/${c.id}_s.webp)"></i>`).join('') + (open ? `<p>A win gives a Shall card as always, plus a separate bonus chance for one of his: his Legendary ${WEEK.drop.legendary}%, his Ultra ${WEEK.drop.ultra}%. <b>He leaves in ${wkLeft(WEEK)}</b></p>` : '<p>His cards can no longer be won. The ones you have stay in your Special Collection.</p>');
+  const open = wkOpen(WEEK), own = mine(); $('weekly').classList.toggle('shut', !open); if (!open) $('wabout').innerHTML = `${WEEK.name}'s week is over. This is the final ladder. <b>The next boss is on the way.</b>`; $('wcards').innerHTML = CARDS.filter(c => c.wk === WEEK.id).map(c => `<i class="${c.r}${own[c.id] ? '' : ' no'}" style="background-image:url(art/cards/${c.id}_s.webp)"></i>`).join('') + (open ? `<p>Each win: a Shall card, plus a bonus chance for one of his. Legendary ${WEEK.drop.legendary}%, Ultra ${WEEK.drop.ultra}%. <b>He leaves in ${wkLeft(WEEK)}</b></p>` : '<p>His cards are gone. Yours stay yours.</p>');
   const m = wkMine(), k = SKINS[skin]; $('wskin').textContent = k.n; document.body.style.setProperty('--sk', `rgb(${k.c})`); $('wname').value = store.get('name', ''); [...$('wskins').children].forEach((b, i) => { b.classList.toggle('on', i === skin); b.setAttribute('aria-pressed', i === skin) });
   $('wbest').innerHTML = m.tries ? `Your best <b>${m.best.toLocaleString('en')}</b>${m.won ? ', boss beaten' : ''}` : ''; $('wrun').innerHTML = wkRun ? `${wkRun.w ? 'You beat him!' : 'Last run'} <b>${wkRun.s.toLocaleString('en')}</b>${wkRun.w && bonus ? `<small>Includes ${bonus.hearts.toLocaleString('en')} for hearts left and ${bonus.time.toLocaleString('en')} for speed</small>` : ''}` : ''; $('wrun').hidden = !wkRun; wkRows();
 }
@@ -1393,7 +1407,7 @@ function wkRows() {
   const box = $('wlist'), w = wkWorld, l = w ? w.rows : wkMine().list; box.innerHTML = ''; const add1 = (x, n, me) => { row(x, n, me, box); const li = box.lastChild; if (x.w) { li.children[2].insertAdjacentHTML('beforeend', '<u>Win</u>') } };
   l.slice(0, 50).forEach((x, i) => add1(x, i + 1, w ? x.me : wkLast && x.id === wkLast)); if (w && w.rank && !l.some(x => x.me)) add1({ n: store.get('name', '') || 'Shall', k: w.mine.k, s: w.mine.s, w: w.mine.w }, w.rank, 1);
   if (!l.length) { const p = document.createElement('li'); p.className = 'none'; p.textContent = wkOpen(WEEK) ? 'Nobody has played yet. Be the first on the list.' : 'Nobody is on this list.'; box.append(p) }
-  $('wnote').innerHTML = w ? `<b>${w.total.toLocaleString('en')}</b> ${w.total === 1 ? 'player' : 'players'} this week, <b>${w.won.toLocaleString('en')}</b> beat him` : wkOff ? 'The world ladder did not answer. These are your runs on this device.' : WORLD ? 'Loading the world ladder' : 'Your runs on this device';
+  $('wnote').innerHTML = w ? `<b>${w.total.toLocaleString('en')}</b> ${w.total === 1 ? 'player' : 'players'} this week, <b>${w.won.toLocaleString('en')}</b> beat him` : wkOff ? 'The world ladder is napping. These are your runs on this device.' : WORLD ? 'Loading the world ladder' : 'Your runs on this device';
 }
 async function wkFetch() {
   if (!WORLD) return; const n = ++wkN; try { await wkSend(); const r = await call(`/weekly?boss=${WEEK.id}&id=${me()}`); if (n !== wkN) return; wkWorld = r; wkOff = 0 } catch { if (n !== wkN) return; wkOff = 1; wkWorld = null } if (mode === 'weekly') wkRows();
@@ -1414,7 +1428,7 @@ function trophies() {
   for (const w of window.WEEKS) {
     const m = store.get('wk-' + w.id, {}), s = document.createElement('section'); s.innerHTML = '<div class="trk"><i></i><span><b></b><small></small></span><strong></strong></div><p></p><div class="own"></div>'; const [b, p, o] = s.children; b.classList.toggle('no', !m.won);
     if (m.won) b.children[0].style.backgroundImage = `url(art/face_${w.boss}.webp)`; else b.children[0].textContent = '?'; b.querySelector('b').textContent = w.name; b.querySelector('small').textContent = m.won ? `Beaten on ${new Date(m.at).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' })}` : 'Weekly boss, not beaten yet'; b.children[2].textContent = m.won ? m.won.toLocaleString('en') : '';
-    p.innerHTML = wkOpen(w) ? `Bonus chance for one of his cards with each win: <b class="legendary">His Legendary ${w.drop.legendary}%</b> <b class="ultra">His Ultra ${w.drop.ultra}%</b><br>Separate from your Shall card and its rates. Only this week: ${wkLeft(w)} left.` : 'His week is over. These cards can no longer be won.';
+    p.innerHTML = wkOpen(w) ? `Bonus chance with each win: <b class="legendary">His Legendary ${w.drop.legendary}%</b> <b class="ultra">His Ultra ${w.drop.ultra}%</b><br>On top of your Shall card. ${wkLeft(w)} left.` : 'His week is over. So are these cards.';
     for (const c of all.filter(c => c.wk === w.id)) { const el = cardEl(c, own[c.id] || 0); el.onclick = () => zoom(c); o.append(el) } box.append(s)
   }
   $('acount').textContent = k ? `${k} of ${all.length} special cards found` : window.WEEKS.some(wkOpen) ? 'Beat the weekly boss to win his own cards.' : `0 of ${all.length} special cards found`;
@@ -1448,11 +1462,81 @@ for (const i of [0, 1]) { $('s' + i).addEventListener('pointerdown', e => { e.pr
 const tap = (id, f) => $(id).addEventListener('click', () => { Snd.init(); Snd.play('click', .5); f(); $(id).blur() });
 const setSkin = i => { skin = i; store.set('skin', i); Snd.play('click', .5); paintChoose() };
 SKINS.forEach((k, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', k.n); b.innerHTML = '<i></i>'; b.firstChild.style.cssText = `background-image:url(art/${k.th || `face_sh_${k.id}.webp`})`; b.onclick = () => { Snd.init(); setSkin(i) }; $('skins').append(b) });
-const newsWk = () => { const w = WEEKS[0], o = wkOpen(w); $('nwkc').innerHTML = o ? `Win one of his 3 special cards, on top of your usual Shall card. He leaves in <b>${wkLeft(w)}</b>.` : `${w.name}'s week is over and his stage is closed. <b>The next weekly boss is on the way.</b>`; $('nwkh').textContent = o ? 'New: the Weekly Boss' : 'The Weekly Boss'; $('nwkt').hidden = !o; $('nwko').textContent = o ? 'Weekly Boss' : 'Final ladder' }; tap('nopen', () => { newsWk(); $('news').showModal(); $('news').scrollTop = 0 }); tap('nwko', () => { $('news').close(); weekly() }); tap('nclose', () => $('news').close()); tap('sopen', () => openSets()); tap('popts', () => openSets()); tap('sclose', () => $('sets').close()); tap('pon', () => { padOn = padOn ? 0 : 1; store.set('pad', padOn); if (!padOn) { padId = null; setPad(false) } paintSets() }); $('sets').addEventListener('click', e => { if (e.target === $('sets')) $('sets').close() }); $('news').addEventListener('click', e => { if (e.target === $('news')) $('news').close() }); tap('start', choose); tap('wopen', weekly); tap('wgo', () => begin(WK, true)); tap('wintro', film); tap('wbackt', title); tap('wback', weekly); tap('iskip', filmEnd); $('ivid').addEventListener('ended', filmEnd); $('ivid').addEventListener('error', filmEnd); $('iplay').addEventListener('click', () => { $('iplay').hidden = true; $('ivid').muted = Snd.muted; $('ivid').play().catch(filmEnd) }); $('wform').addEventListener('submit', e => { e.preventDefault(); $('wname').blur() }); $('wname').addEventListener('change', wkName); SKINS.forEach((k, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', k.n); b.innerHTML = '<i></i>'; b.firstChild.style.backgroundImage = `url(art/${k.th || `face_sh_${k.id}.webp`})`; b.onclick = () => { skin = i; store.set('skin', i); Snd.play('click', .5); paintWeekly() }; $('wskins').append(b) }); tap('gopen', () => guide()); tap('gback', title); tap('gprev', () => guide(gp - 1, -1)); tap('gnext', () => guide(gp + 1, 1)); { let x0 = null; $('gbook').addEventListener('touchstart', e => { x0 = [e.touches[0].clientX, e.touches[0].clientY] }, { passive: true }); $('gbook').addEventListener('touchend', e => { if (!x0) return; const t = e.changedTouches[0], dx = t.clientX - x0[0], dy = t.clientY - x0[1]; x0 = null; if (abs(dx) > 60 && abs(dx) > abs(dy) * 2) { const n = clamp(gp - Math.sign(dx), 0, gmax()); if (n !== gp) { Snd.play('click', .4); guide(n, n > gp ? 1 : -1) } } }) } tap('fight', () => begin(selStage, true)); tap('back', title); tap('cards', album); tap('ranks', () => ladder()); tap('lnext', lnext); $('lform').addEventListener('submit', e => { e.preventDefault(); $('lname').blur() }); $('lname').addEventListener('input', rename); tap('aback', title); tap('tcards', () => setTab('cards')); tap('tsongs', () => setTab('songs')); tap('twins', () => setTab('wins')); tap('pnext', prizeDone); tap('zclose', unzoom); ULTRA.sound = () => Snd.play('power', .45, 1.2); $('zoom').addEventListener('click', e => { if (e.target.id === 'zoom') unzoom() }); tap('resume', () => pause(false)); tap('quit', () => { Snd.duck(0); title() }); tap('home', title); tap('bpause', () => pause(true)); tap('bmute', () => Snd.mute(!Snd.muted)); $('skip').addEventListener('click', e => { e.stopPropagation(); endTalk() }); $('talk').addEventListener('click', nextLine);
+const newsWk = () => { const w = WEEKS[0], o = wkOpen(w); $('nwkc').innerHTML = o ? `He has 3 special cards. He leaves in <b>${wkLeft(w)}</b>.` : `${w.name}'s week is over. <b>The next boss is on the way.</b>`; $('nwkh').textContent = o ? 'New: the Weekly Boss' : 'The Weekly Boss'; $('nwkt').hidden = !o; $('nwko').textContent = o ? 'Weekly Boss' : 'Final ladder' }; tap('nopen', () => { newsWk(); $('news').showModal(); $('news').scrollTop = 0 }); tap('nwko', () => { $('news').close(); weekly() }); tap('nclose', () => $('news').close()); tap('sopen', () => openSets()); tap('popts', () => openSets()); tap('sclose', () => $('sets').close()); tap('pon', () => { padOn = padOn ? 0 : 1; store.set('pad', padOn); if (!padOn) { padId = null; setPad(false) } paintSets() }); $('sets').addEventListener('click', e => { if (e.target === $('sets')) $('sets').close() }); $('news').addEventListener('click', e => { if (e.target === $('news')) $('news').close() }); tap('start', choose); tap('wopen', weekly); tap('wgo', () => begin(WK, true)); tap('wintro', film); tap('wbackt', title); tap('wback', weekly); tap('iskip', filmEnd); $('ivid').addEventListener('ended', filmEnd); $('ivid').addEventListener('error', filmEnd); $('iplay').addEventListener('click', () => { $('iplay').hidden = true; $('ivid').muted = Snd.muted; $('ivid').play().catch(filmEnd) }); $('wform').addEventListener('submit', e => { e.preventDefault(); $('wname').blur() }); $('wname').addEventListener('change', wkName); SKINS.forEach((k, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', k.n); b.innerHTML = '<i></i>'; b.firstChild.style.backgroundImage = `url(art/${k.th || `face_sh_${k.id}.webp`})`; b.onclick = () => { skin = i; store.set('skin', i); Snd.play('click', .5); paintWeekly() }; $('wskins').append(b) }); tap('gopen', () => guide()); tap('gback', title); tap('gprev', () => guide(gp - 1, -1)); tap('gnext', () => guide(gp + 1, 1)); { let x0 = null; $('gbook').addEventListener('touchstart', e => { x0 = [e.touches[0].clientX, e.touches[0].clientY] }, { passive: true }); $('gbook').addEventListener('touchend', e => { if (!x0) return; const t = e.changedTouches[0], dx = t.clientX - x0[0], dy = t.clientY - x0[1]; x0 = null; if (abs(dx) > 60 && abs(dx) > abs(dy) * 2) { const n = clamp(gp - Math.sign(dx), 0, gmax()); if (n !== gp) { Snd.play('click', .4); guide(n, n > gp ? 1 : -1) } } }) } tap('fight', () => begin(selStage, true)); tap('back', title); tap('cards', album); tap('ranks', () => ladder()); tap('lnext', lnext); $('lform').addEventListener('submit', e => { e.preventDefault(); $('lname').blur() }); $('lname').addEventListener('input', rename); tap('aback', title); tap('tcards', () => setTab('cards')); tap('tsongs', () => setTab('songs')); tap('twins', () => setTab('wins')); tap('pnext', prizeDone); tap('zclose', unzoom); ULTRA.sound = () => Snd.play('power', .45, 1.2); $('zoom').addEventListener('click', e => { if (e.target.id === 'zoom') unzoom() }); tap('resume', () => pause(false)); tap('quit', () => { Snd.duck(0); title() }); tap('home', title); tap('bpause', () => pause(true)); tap('bmute', () => Snd.mute(!Snd.muted)); $('skip').addEventListener('click', e => { e.stopPropagation(); endTalk() }); $('talk').addEventListener('click', nextLine);
 tap('bfull', () => { const d = document, r = d.documentElement; try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (r.requestFullscreen || r.webkitRequestFullscreen).call(r)?.catch?.(() => {}) } catch {} });
 if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('bfull').hidden = true;
 addEventListener('pointerdown', () => setPad(false), true); for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => { if (mode !== 'play') Snd.init() }, true); // browsers keep a page silent until the first click or key
 addEventListener('blur', () => pause(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); if (mode === 'intro') { $('ivid').pause(); $('iplay').hidden = false } } }); addEventListener('resize', () => { resize(); if (['pause', 'over'].includes(mode)) draw() });
+
+// ---------- account: an ID and a password, so progress follows a player to other devices ----------
+// Everything is still kept on the device first. With an account it is also saved online, and joined with what other devices saved: nothing won is ever lost.
+const CLOUD = WORLD.startsWith(location.origin + '/') && !!window.crypto?.subtle; document.body.classList.toggle('cloud', CLOUD);
+const PREF = ['name', 'skin', 'mode', 'last', 'wkseen'], isProg = k => /^(stage|best|cards|songs|gift10|ladder)$|^wk-[a-z0-9]+$/.test(k) || PREF.includes(k), DEV = ['pid', 'unsent', 'wkunsent'];
+const acc = () => store.get('acc', null), accSet = o => store.set('acc', { ...acc(), ...o });
+const keysOn = () => Object.keys(localStorage).filter(k => k.startsWith('shall-')).map(k => k.slice(6));
+const grab = () => { const o = {}; for (const k of keysOn()) if (isProg(k)) o[k] = store.get(k, null); return o };
+let accQuiet = 0, accBusy = 0, accAgain = 0, accT = 0, accHold = null, accNew = true, accState = '', accSure = 0;
+const quiet = f => { accQuiet++; try { return f() } finally { accQuiet-- } };
+const wipe = () => { for (const k of keysOn()) if (isProg(k) || DEV.includes(k)) localStorage.removeItem('shall-' + k) };
+const putAll = o => quiet(() => { for (const k in o) if (isProg(k) || DEV.includes(k)) store.set(k, o[k]) });
+const flat = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x);
+const num = (v, hi = 1e9) => Number.isFinite(+v) ? clamp(floor(+v), 0, hi) : 0, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+const tops = (a, b, n) => { const m = new Map; for (const x of [...Array.isArray(a) ? a : [], ...Array.isArray(b) ? b : []]) { if (!x || typeof x !== 'object') continue; const e = { id: num(x.id, 9e15), n: tidy(String(x.n ?? '')) || 'Shall', s: num(x.s), k: num(x.k, SKINS.length - 1) }; if ('w' in x) e.w = num(x.w, 1); if (!m.has(e.id)) m.set(e.id, e) } return [...m.values()].sort((p, q) => q.s - p.s || p.id - q.id).slice(0, n) };
+function join(a, b) { // the better of both in everything; a's choices of name, outfit and level
+  a = obj(a); b = obj(b); const o = { stage: num(max(num(a.stage), num(b.stage)), 9), best: max(num(a.best), num(b.best)), gift10: max(num(a.gift10, 1), num(b.gift10, 1)), cards: {}, songs: {}, ladder: {} };
+  for (const c of CARDS) { const n = max(num(obj(a.cards)[c.id], 9999), num(obj(b.cards)[c.id], 9999)); if (n) o.cards[c.id] = n }
+  for (let i = 0; i < 10; i++) { if (obj(a.songs)[i] || obj(b.songs)[i]) o.songs[i] = 1; const l = tops(obj(a.ladder)[i], obj(b.ladder)[i], 10); if (l.length) o.ladder[i] = l }
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (/^wk-[a-z0-9]{2,16}$/.test(k)) { const x = obj(a[k]), y = obj(b[k]), at = [num(x.at, 9e15), num(y.at, 9e15)].filter(Boolean); o[k] = { best: max(num(x.best), num(y.best)), won: max(num(x.won), num(y.won)), tries: max(num(x.tries), num(y.tries)), list: tops(x.list, y.list, 20) }; if (at.length) o[k].at = min(...at) }
+  const p = k => a[k] ?? b[k]; if (p('name') != null) o.name = tidy(String(p('name'))); if (p('wkseen') != null) o.wkseen = String(p('wkseen')).slice(0, 16); o.skin = num(p('skin'), SKINS.length - 1); o.mode = p('mode') == null ? 1 : num(p('mode'), MODES.length - 1); o.last = num(p('last'), 9); return o;
+}
+const played = o => num(o.stage) > 0 || num(o.best) > 0 || Object.keys(obj(o.cards)).length > 0 || Object.keys(o).some(k => k.startsWith('wk-') && num(obj(o[k]).tries) > 0);
+const sumUp = o => { const c = CARDS.filter(c => obj(o.cards)[c.id]).length; return `Stage ${num(o.stage, 9) + 1}, ${c} ${c === 1 ? 'card' : 'cards'}` };
+function accShow() { // the page takes over what was just loaded; never in the middle of a fight
+  if (mode === 'play' || mode === 'pause' || mode === 'talk' || mode === 'load' || mode === 'prize') return; skin = clamp(num(store.get('skin', 0)), 0, SKINS.length - 1); lvl = num(store.get('mode', 1), MODES.length - 1); if (mode !== 'over') M = MODES[lvl];
+  if (mode === 'title') title(); else if (mode === 'choose') choose(); else if (mode === 'album') album(); else if (mode === 'weekly') { paintWeekly(); wkFetch() }
+}
+const ask = async (m, p, b, o = {}) => { const t = o.token ?? acc()?.token, r = await fetch(WORLD + '/account' + p, { method: m, headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: b ? JSON.stringify(b) : undefined, signal: AbortSignal.timeout(12000), keepalive: !!o.last }), j = await r.json().catch(() => ({})); return { ...j, status: r.status } };
+async function keyOf(id, pw) { // slow on purpose, so that guessing is slow too; the password stays here
+  const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(pw.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']); return [...new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('shallstrike|1|' + id.toLowerCase()), iterations: 310000 }, k, 256))].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+store.on = k => { if (accQuiet || !CLOUD || !isProg(k) || !acc()) return; quiet(() => accSet({ dirty: 1 })); clearTimeout(accT); accT = setTimeout(sync, 3500) };
+async function sync(pull) { // sends what is new; if another device saved in between, both are joined first
+  const a0 = acc(); if (!CLOUD || !a0?.token) return; if (accBusy) { accAgain = 1; return } accBusy = 1; clearTimeout(accT); const mineStill = () => acc()?.token === a0.token;
+  const meld = r => { const a = acc(), l = grab(), m = join(a.dirty ? l : r.data, a.dirty ? r.data : l); const news = flat(m) !== flat(join(l, l)); putAll(m); quiet(() => accSet({ rev: r.rev, dirty: +(flat(m) !== flat(r.data)) })); if (news) accShow() };
+  try {
+    accState = 'busy'; accPaint(); let r = null; if (pull) { r = await ask('GET', ''); if (!mineStill()) return; if (r.status === 200) meld(r) }
+    for (let i = 0; i < 5 && acc().dirty && (!r || r.status === 200 || r.status === 409); i++) { const d = join(grab(), {}), from = acc().from; r = await ask('PUT', '', { rev: acc().rev, data: d, from }); if (!mineStill()) return; if (r.status === 409) meld(r); else if (r.status === 200) quiet(() => accSet({ rev: r.rev, dirty: +(flat(join(grab(), {})) !== flat(d)), from: undefined })) }
+    if (r?.status === 401) { quiet(() => accSet({ token: '' })); accState = '' } else if (r && r.status !== 200) throw r.status; else { accState = 'ok'; quiet(() => accSet({ at: Date.now() })) }
+  } catch { if (mineStill()) accState = 'off' } finally { accBusy = 0; accPaint(); if (accAgain) { accAgain = 0; sync() } }
+}
+function accEnter(r, add) { // the device now plays for this account
+  const g = {}; for (const k of keysOn()) if (isProg(k) || DEV.includes(k)) g[k] = store.get(k, null); const back = !!acc(), had = played(g); let d = join(r.data, {});
+  if (back || add) d = join(back ? g : d, back ? d : g); else { wipe(); if (had) store.set('guest', g) }
+  putAll({ ...d, pid: r.pid }); quiet(() => store.set('acc', { id: r.id, token: r.token, rev: r.rev, dirty: +(flat(d) !== flat(r.data)), at: Date.now(), ...(add && g.pid && g.pid !== r.pid ? { from: g.pid, dirty: 1 } : {}) })); accHold = null; wkWorld = null; wkLast = wkRun = null; accShow(); accState = 'ok'; accPaint(); sync();
+}
+function accLeave() { wipe(); const g = store.get('guest', null); localStorage.removeItem('shall-guest'); localStorage.removeItem('shall-acc'); if (g) putAll(g); wkWorld = null; wkLast = wkRun = null; accState = ''; accShow(); accPaint() }
+const accSay = (t, good) => { $('amsg').textContent = t; $('amsg').classList.toggle('good', !!good) };
+const ERR = { taken: 'That ID is taken. Pick another.', wrong: 'Wrong ID or password. One more time.', 'slow down': 'Too many tries. Breathe. Come back in a minute.' }, errOf = r => ERR[r.error] || 'The server is napping. Try again in a moment.';
+function accPaint() {
+  const a = acc(), v = accHold ? 'aask' : a?.token ? 'ain' : 'aout'; if ($(v).hidden) $('acc').scrollTop = 0; for (const k of ['aout', 'aask', 'ain']) $(k).hidden = k !== v; $('uopen').classList.toggle('in', !!a?.token); $('uopen').setAttribute('aria-label', a?.token ? `Account, logged in as ${a.id}` : 'Account');
+  $('uhead').textContent = v === 'ain' ? 'Your account' : v === 'aask' ? 'Two saves, one Shall' : 'Take me with you'; if (v === 'aout') { const w = !!a; if (w) { accNew = false; $('aid').value = a.id } $('aid').readOnly = w; $('aseg').hidden = w; $('aquit').hidden = !w; $('aint').textContent = w ? 'You got logged out. Log in and we go on. Nothing here is lost.' : 'One ID, one password, and your stages, cards and songs follow you to any device.'; $('anew').classList.toggle('on', accNew); $('aold').classList.toggle('on', !accNew); $('anew').setAttribute('aria-pressed', accNew); $('aold').setAttribute('aria-pressed', !accNew); $('apw').autocomplete = accNew ? 'new-password' : 'current-password'; $('ago').textContent = accNew ? 'Create account' : 'Log in'; $('afine').hidden = $('akeep').hidden = !accNew }
+  if (v === 'aask') { $('ahere').textContent = sumUp(grab()); $('athere').textContent = sumUp(accHold.data) }
+  if (v === 'ain') { $('awho').textContent = a.id; const s = (Date.now() - (a.at || 0)) / 6e4; $('astat').textContent = accState === 'off' ? 'Not online yet. I will try again.' : accState === 'busy' ? 'Saving' : a.dirty ? 'Saving in a moment' : s < 1.5 ? 'Saved just now' : `Saved ${s < 90 ? Math.round(s) + ' minutes' : Math.round(s / 60) + ' hours'} ago`; $('ahas').textContent = sumUp(grab()) }
+}
+function openAcc() { accSay(''); accSure = 0; $('adel').hidden = true; $('aoutb').textContent = 'Log out'; $('apw').value = $('adpw').value = ''; accPaint(); $('acc').showModal(); $('acc').scrollTop = 0; if (acc()?.token) sync(1) }
+let accWait = 0; const accRun = async f => { if (accWait) return; accWait = 1; $('acc').classList.add('wait'); try { await f() } catch { accSay(ERR.none || errOf({})) } finally { accWait = 0; $('acc').classList.remove('wait') } };
+if (CLOUD) {
+  tap('uopen', openAcc); tap('uclose', () => $('acc').close()); $('acc').addEventListener('mousedown', e => { if (e.target === $('acc')) $('acc').close() }); $('acc').addEventListener('close', () => { if (accHold) { ask('POST', '/out', {}, { token: accHold.token }).catch(() => {}); accHold = null } $('apw').value = $('adpw').value = '' });
+  tap('anew', () => { accNew = true; accSay(''); accPaint() }); tap('aold', () => { accNew = false; accSay(''); accPaint() }); $('ashow').addEventListener('change', () => { $('apw').type = $('ashow').checked ? 'text' : 'password' });
+  $('aform').addEventListener('submit', e => { e.preventDefault(); const id = $('aid').value.trim(), pw = $('apw').value; if (!/^[A-Za-z0-9_-]{3,16}$/.test(id)) return accSay('3 to 16 letters or numbers. No spaces.'); if (accNew && pw.length < 8) return accSay('At least 8 characters, please.'); if (accNew && (pw.toLowerCase().includes(id.toLowerCase()) || /^(.)\1+$|^(password|passwort|12345678|qwertyui)/i.test(pw))) return accSay('Too easy to guess. Try harder.'); if (!pw) return accSay('And the password?');
+    accRun(async () => { accSay('One moment', 1); const key = await keyOf(id, pw), r = await ask('POST', accNew ? '/new' : '/in', accNew ? { id, key, pid: me(), data: join(grab(), {}) } : { id, key }, { token: '' }); if (r.status !== 200) return accSay(errOf(r)); if (!$('acc').open) { if (!accNew) ask('POST', '/out', {}, { token: r.token }).catch(() => {}); if (!accNew) return } $('apw').value = ''; accSay(''); Snd.play('power', .5);
+      if (accNew) { quiet(() => { store.set('pid', r.pid); store.set('acc', { id: r.id, token: r.token, rev: r.rev, dirty: 1, at: Date.now() }) }); accState = 'ok'; accPaint(); accShow(); sync() } else if (!acc() && played(grab())) { accHold = r; accPaint() } else accEnter(r) }) });
+  tap('aadd', () => accEnter(accHold, true)); tap('aonly', () => accEnter(accHold, false));
+  const out = () => accRun(async () => { const a = acc(); while (accBusy) await new Promise(r => setTimeout(r, 100)); if (a.token) { await send().catch(() => {}); await wkSend().catch(() => {}); if (acc().dirty) await sync() } if (acc()?.dirty && !accSure) { accSure = 1; $(a.token ? 'aoutb' : 'aquit').textContent = 'Log out anyway'; return a.token ? ($('astat').textContent = 'Your newest progress is not online yet. Log out now and it is gone.') : accSay('Your newest progress is not online yet. Log out now and it is gone.') } if (a.token) ask('POST', '/out', {}, { token: a.token }).catch(() => {}); accLeave(); accNew = false; $('aid').value = ''; accSay('Logged out. See you.', 1); accPaint() }); tap('aoutb', out); tap('aquit', out);
+  tap('adelb', () => { $('adel').hidden = !$('adel').hidden; $('adpw').value = ''; $('admsg').textContent = ''; if (!$('adel').hidden) $('adpw').focus() }); $('adel').addEventListener('submit', e => { e.preventDefault(); const pw = $('adpw').value; if (!pw) return; accRun(async () => { $('admsg').textContent = 'One moment'; const r = await ask('POST', '/gone', { key: await keyOf(acc().id, pw) }).catch(() => ({})); if (r.status !== 200) { $('admsg').textContent = r.error === 'wrong' ? 'Wrong password.' : errOf(r); return } $('adel').hidden = true; accLeave(); accNew = true; $('aid').value = ''; accSay('Account deleted. Bye.', 1); accPaint() }) });
+  setInterval(() => { if (acc()?.dirty && !accBusy) sync() }, 30000); let away = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { away = Date.now(); const a = acc(); if (a?.token && a.dirty && !accBusy) ask('PUT', '', { rev: a.rev, data: join(grab(), {}), from: a.from }, { last: 1 }).catch(() => {}) } else if (Date.now() - away > 60000) sync(1) });
+  addEventListener('storage', e => { if (e.key === 'shall-acc' && (JSON.parse(e.newValue || '{}')?.id || '') !== (JSON.parse(e.oldValue || '{}')?.id || '')) location.reload() }); // another tab logged in or out
+}
 
 // ---------- controller ----------
 // Any controller the browser knows. In a fight: up and down, one button to fire, two for skills. In the menus it moves a yellow frame around.
@@ -1468,7 +1552,7 @@ const goUp = () => { const l = min(P.want, P.lane) - 1; aim(max(0, l), l < 0 ? 2
 const flip = d => { if (gp + d >= 0 && gp + d <= gmax()) { Snd.play('click', .4); guide(gp + d, d) } };
 function paintSets() {
   $('pon').setAttribute('aria-checked', !!padOn); $('pon').lastChild.textContent = padOn ? 'On' : 'Off'; $('sets').classList.toggle('nopad', !padOn);
-  $('pst').textContent = !padOn ? 'Controllers do nothing while this is off.' : padId === null ? 'No controller found yet. Connect one, then press any button on it.' : padOdd ? 'Connected, but this browser does not fully know it. If the buttons feel mixed up, try Chrome or Edge.' : `${PADN[padKind(padId)]} connected.`;
+  $('pst').textContent = !padOn ? 'Off. Your controller is just a paperweight now.' : padId === null ? 'Plug one in and press any button.' : padOdd ? 'Connected. Buttons mixed up? Try Chrome or Edge.' : `${PADN[padKind(padId)]} connected.`;
   const k = padId === null ? null : KEYS[padKind(padId)]; document.querySelectorAll('#sets [data-p]').forEach(e => { const n = e.dataset.p; e.innerHTML = k ? `<kbd>${k[n]}</kbd>` : `<kbd>${KEYS.ps[n]}</kbd> or <kbd>${KEYS.xbox[n]}</kbd>` });
 }
 const openSets = () => { paintSets(); $('sets').showModal(); $('sets').scrollTop = 0 };
@@ -1534,7 +1618,7 @@ function frame(t) { const ms = t - prev || 0, all = min(.068, ms / 1000), n = al
 (async () => {
   setTouch(matchMedia('(pointer:coarse)').matches); Snd.mute(Snd.muted); resize(); const bar = $('load').querySelector('i'); bar.style.width = '30%';
   await Promise.race([Promise.allSettled([load('full.webp'), document.fonts.load('40px "Dela Gothic One"', 'Shall蝶' + KANA), document.fonts.load('700 16px "Zen Maru Gothic"', 'Shall')]), new Promise(r => setTimeout(r, 4000))]);
-  $('load').hidden = true; title(); setTimeout(() => { if (!navigator.connection?.saveData) artAll() }, 1200); Snd.init(); requestAnimationFrame(frame); [...COMMON, ...skinPics(skin)].forEach(f => load(f).catch(() => {}));
+  $('load').hidden = true; title(); setTimeout(() => { if (!navigator.connection?.saveData) artAll() }, 1200); if (CLOUD) { accPaint(); sync(1) } Snd.init(); requestAnimationFrame(frame); [...COMMON, ...skinPics(skin)].forEach(f => load(f).catch(() => {}));
 })();
 for (const n of ['dragon', 'heron']) load(`spirit_${n}.webp`).catch(() => {});
 // a small window into the game for testing
