@@ -97,9 +97,9 @@ const lift = () => { const v = SKINS[skin].mv; return v === 'broom' ? 4 + sin(T 
 const tipX = () => PX + SKINS[skin].mz[0] * SK, tipY = () => P.y - lift() - SKINS[skin].mz[1] * SK, SK = .92;
 // the three difficulty levels. ease: time between boss attacks, shot/fly: speed of shots in boss fights and before them, hp: boss health, foes: how busy a stage is, inv: safe seconds after a hit, heli: time between helicopters, pts: points
 const MODES = [
-  { n: 'Easy', d: 'Slower bosses, more drops. Points ×0.7', ease: 1.6, shot: .88, fly: .8, hp: .8, foes: .72, inv: 2.5, heli: .8, pts: .7 },
-  { n: 'Normal', d: 'The way it is meant to be played. Points ×1', ease: 1.25, shot: 1.02, fly: .9, hp: 1, foes: 1, inv: 1.9, heli: 1, pts: 1 },
-  { n: 'Hard', d: 'Fast, tough bosses. Points ×1.5', ease: .97, shot: 1.17, fly: 1.02, hp: 1.2, foes: 1.38, inv: 1.6, heli: 1.1, pts: 1.5 },
+  { n: 'Chill', e: 'Easy', d: 'Slower bosses, more drops. Points ×0.7', ease: 1.6, shot: .88, fly: .8, hp: .8, foes: .72, inv: 2.5, heli: .8, pts: .7 },
+  { n: 'Fight', e: 'Normal', d: 'The way it is meant to be played. Points ×1', ease: 1.25, shot: 1.02, fly: .9, hp: 1, foes: 1, inv: 1.9, heli: 1, pts: 1 },
+  { n: 'Strike', e: 'Hard', d: 'Fast, tough bosses. Points ×1.5', ease: .97, shot: 1.17, fly: 1.02, hp: 1.2, foes: 1.38, inv: 1.6, heli: 1.1, pts: 1.5 },
 ];
 let lvl = [0, 1, 2].includes(store.get('mode', 1)) ? store.get('mode', 1) : 1, M = MODES[lvl];
 const GRIT = [.94, .9, .7, .74, .98, 1.08, 1.08, .98, .82, .92], climb = (a, b) => a + (b - a) * stage / 9, grit = () => (GRIT[stage] || 1) * M.ease * climb(1.24, .82); // climb: from the first stage to the last, every stage is a step harder // time between a boss's attacks: lower is harder
@@ -444,7 +444,7 @@ function paintChoose() {
   for (const [id, key] of [['q', k.q], ['e', k.e]]) { const b = $('sk' + id); b.querySelector('b').textContent = key[0]; b.querySelector('span').textContent = key[2]; b.querySelector('i').style.backgroundImage = `url(${ico(id === 'e' ? 1 : 0)})` }
   const a = $('art'); a.className = k.cut ? 'cutout' : ''; a.style.objectPosition = k.pos || ''; a.src = 'art/' + k.art; a.alt = `${k.n}, full picture`; a.style.animation = 'none'; void a.offsetWidth; a.style.animation = '';
   [...$('skins').children].forEach((b, i) => { b.classList.toggle('on', i === skin); b.setAttribute('aria-pressed', i === skin) });
-  $('modes').innerHTML = ''; MODES.forEach((m, i) => { const b = document.createElement('button'); b.textContent = m.n; b.className = i === lvl ? 'on' : ''; b.setAttribute('aria-pressed', i === lvl); b.onclick = () => { lvl = i; M = m; store.set('mode', i); Snd.play('click', .4); paintChoose(); $('modes').children[i].focus({ preventScroll: true }) }; $('modes').append(b) }); $('mline').textContent = M.d;
+  $('modes').innerHTML = ''; MODES.forEach((m, i) => { const b = document.createElement('button'); b.innerHTML = `<b><i>Shall </i>${m.n}</b><small>${m.e}</small>`; b.className = i === lvl ? 'on' : ''; b.setAttribute('aria-pressed', i === lvl); b.onclick = () => { lvl = i; M = m; store.set('mode', i); Snd.play('click', .4); paintChoose(); $('modes').children[i].focus({ preventScroll: true }) }; $('modes').append(b) }); $('mline').textContent = M.d;
   $('stages').innerHTML = ''; STAGES.forEach((s, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.disabled = i > un; b.className = i === selStage ? 'on' : ''; b.setAttribute('aria-label', i > un ? `Stage ${i + 1}, locked` : `Stage ${i + 1}, ${s.en}`); b.onclick = () => { selStage = i; Snd.play('click', .4); paintChoose() }; $('stages').append(b) }); { const b = myLadder(selStage)[0]; $('sname').textContent = `Stage ${selStage + 1}: ${STAGES[selStage].en}` + (b ? `, best ${b.s.toLocaleString('en')}` : '') }
 }
 function show() {
