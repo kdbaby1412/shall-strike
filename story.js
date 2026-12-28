@@ -31,7 +31,7 @@ window.STAGES = [
   { jp: '第九夜', en: 'Burning Hours', boss: 'dok', song: 'music3' }, { jp: '最終夜', en: 'The Last Night', boss: 'dra', song: 'music1' },
 ];
 window.BOSSES = {
-  prin: { n: 'Nyxia', t: 'The Malfoy Princess', c: '120,255,214',
+  prin: { n: 'Nyxia', t: 'The Beaumont Princess', c: '120,255,214',
     pre: [['b', 'Halt. By royal order, the ball will never end.'], ['s', 'Your feet hurt. I can see it.', 0], ['b', 'These are six-inch heels. Royalty does not limp.'], ['s', 'You are leaning on a statue.', 6]],
     post: [['b', 'When the ball ends, everyone stops calling me princess.'], ['s', 'I never called you princess.', 1], ['b', 'No. You called me Nyx.'], ['s', 'Take the shoes off, Nyx.', 1], ['b', 'Fine. But this is not over. We will see each other again.']] },
   gold: { n: 'Goldteiger2000', t: 'The Archbishop of Bonk', c: '255,200,80',
