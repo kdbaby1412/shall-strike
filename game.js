@@ -272,8 +272,10 @@ const FORM2 = {
   dra: [['Twin Aurora', '双極のオーロラ', e => walk(8, k => { for (const l of but(k)) laser(l, e, .6, .22, GR) }, .74, e)], e => blink(e, 5, () => fan(e, 5, .8, 210, { g: 'star' }), .54), ['Winter’s Crown', '冬の王冠', e => { ring(e, 16, { g: 'star', c: CY }, .09); later(e, 1.5, () => { const s = rl(); for (const l of but(s)) laser(l, e, .8, .3, GR) }) }], e => { for (let i = 0; i < 5; i++) later(e, i * .42, () => { shootAt(e.x - 30, my(e) - 30 + (i % 3) * 22, 160, { g: 'snake', home: 1.6, r: 7, hp: 2 }); if (i % 2) behind(e, rl(), { g: 'star' }, 2) }) }, ['Falling Stars', '星落とし', e => { rain(e, 18, { g: 'star' }, .16); walls(e, 4, .8, { g: 'star' }, 215) }], ['Eternal Night', '永遠の夜', e => { e.dark = 8; for (let i = 0; i < 9; i++) later(e, .6 + i * .74, () => { const l = P.lane; laser(l, e, .62, .24, i % 2 ? '190,120,255' : GR); if (i % 3 === 1) behind(e, (l + 1) % 3, { g: 'star' }, 2) }) }]],
 };
 const FORM = { prin: ['Rose Queen', '薔薇の女王'], gold: ['Holy Overdrive', '聖なる暴走'], evilos: ['Last Bullet', '最後の一発'], main: ['Unbound Hex', '解放の呪い'], kaleb: ['True Face', '真の顔'], aur: ['Both Eyes Open', '双眸開眼'], math: ['Encore', 'アンコール'], nyx: ['Off the Leash', '解き放たれた狼'], dok: ['No More Mercy', '慈悲の終わり'], dra: ['Heart of Midnight', '真夜中の心'] };
+// ends whatever skill the boss was in the middle of: back to its place, on its level, and the darkness fades in a second
+const settle = e => { if (e.dv) { e.lane = e.dv.l; e.x = homeX() } e.dv = null; e.jt = 0; e.y = lanes[e.lane]; e.dark = min(e.dark || 0, 1) };
 function change(e) { // half health: armour, clear screen, new form
-  e.hp = e.mh * .5; e.raged = 1; e.armor = 2.6; e.m = -1; e.c = 1.5; e.ow = 0; e.sh = 1; e.hurtAcc = 0; eb = []; tel = []; for (const f of foes) if (!f.boss) { f.gone = 1; boom(f.x, f.y - 20, .6) }
+  settle(e); e.hp = e.mh * .5; e.raged = 1; e.armor = 2.6; e.m = -1; e.c = 1.5; e.ow = 0; e.sh = 1; e.hurtAcc = 0; eb = []; tel = []; for (const f of foes) if (!f.boss) { f.gone = 1; boom(f.x, f.y - 20, .6) }
   kick(10); Snd.play('bigboom', .7, .8); burst(e.x, e.y - 45, 40, bc(e), 220); { const l = rl(); drop(W * .7, lanes[l] - 26, l, P.hp < 4 || stage > 7 ? 'heart' : 'charge') }
   cut = { who: e.k, t: 0, en: FORM[e.k][0], jp: '第二形態　' + FORM[e.k][1], go: () => { imp = { t: .09, x: e.x, y: e.y - 44, c: RED }; kick(7); say(e.x - 30, e.y - 104, 'SECOND FORM', '#ff4d6d', 22) } };
 }
@@ -305,7 +307,7 @@ function hurtFoe(e, d) {
   if (e.boss && !e.raged && e.hp <= e.mh * .5) return change(e);
   if (e.boss && !e.last && fury3(e) && e.hp > 0) { e.last = 1; e.c = .3; { const l = rl(); drop(W * .7, lanes[l] - 26, l, P.hp < 4 ? 'heart' : 'charge') } say(e.x, e.y - 112, e.k === 'dra' ? 'FINAL HOUR' : e.k === 'dok' ? 'NO CURE' : 'LAST STAND', '#c9b0ff', 22); kick(9); for (const l of but(P.lane)) laser(l, e, .8, .4, BOSSES[e.k].c) }
   if (e.hp > 0) return;
-  if (e.boss) { e.dying = 1; eb = []; tel = []; imp = { t: 0, x: e.x, y: e.y - 44, c: bc(e), e }; words.push({ x: W * .5, y: H * .4, t: 0, v: .55, s: '撃破!', c: '#ffd34d', z: 58, r: -.08 }); kick(14); if (cut && !cut.me) cut = null; for (const f of foes) if (f !== e) { f.gone = 1; boom(f.x, f.y - 20) } add(e.pts); Snd.play('bigboom', .8); stop = .34; for (const k in B) B[k] = min(B[k], .1); return }
+  if (e.boss) { settle(e); e.dying = 1; eb = []; tel = []; imp = { t: 0, x: e.x, y: e.y - 44, c: bc(e), e }; words.push({ x: W * .5, y: H * .4, t: 0, v: .55, s: '撃破!', c: '#ffd34d', z: 58, r: -.08 }); kick(14); if (cut && !cut.me) cut = null; for (const f of foes) if (f !== e) { f.gone = 1; boom(f.x, f.y - 20) } add(e.pts); Snd.play('bigboom', .8); stop = .34; for (const k in B) B[k] = min(B[k], .1); return }
   e.gone = 1; const m = e.fly ? e.y : e.y - e.h / 2, big = e.mh > 30;
   if (e.k === 'bomb') { boom(e.x, m, 2.2); Snd.play('bigboom', .6); kick(8); for (const f of foes) if (f !== e && hypot(f.x - e.x, f.y - e.y) < 120) hurtFoe(f, 12); add(e.pts); return }
   boom(e.x, m, big ? 1.1 : .62, pick(['boom', 'pop'])); Snd.play(big ? 'bigboom' : 'boom', big ? .6 : .4, rnd(.9, 1.2)); kick(big ? 7 : 2); stop = big ? .06 : .015;
@@ -368,7 +370,7 @@ function powers(dt) {
   if (B.saw > 0) { if (Math.random() < .5) kick(1); for (const e of foesNow()) if (e.x > PX - 30 && e.x < PX + 112 && abs(mid(e) - (P.y - 26)) < e.h / 2 + 30 && tick(e, e.boss ? 6 : 12)) burst(e.x - 10, mid(e), 6, OR, 180); wipe(b => b.x > PX - 14 && b.x < PX + 66 && abs(b.y - P.y + 27) < 32, OR); parts.push({ x: PX + 54, y: P.y - 20, vx: rnd(20, 150), vy: rnd(-130, 60), t: 0, d: .35, c: pick([OR, YE, RED]), z: 2.6 }) }
   if (B.storm > 0 && (P.sn = (P.sn || 0) - dt) < 0) { P.sn = .055; const a = rnd(-1.1, 1.1); bul.push({ x: PX + 20, y, vx: cos(a) * 330, vy: sin(a) * 330, t: 0, seek: 1, d: 1.7 }); Snd.play('shoot', .16, 1.3) }
   if (B.side > 0 && (P.sn = (P.sn || 0) - dt) < 0) { P.sn = .15; const f = foesNow(), e = f.length && Math.random() < .75 ? pick(f) : null, x = e ? e.x + rnd(-14, 14) : rnd(PX + 60, W), yy = e ? mid(e) : lanes[rl()] - 20; bolts.push({ x0: x - 90, x, y: yy, t: 0 }) }
-  if (B.vortex > 0) { const vx = W * .64, vy = lanes[1] - 34; for (const e of foesNow()) { if (!e.boss) { e.x += (vx - e.x) * dt * 2.6; e.y += (vy + (e.fly ? 0 : e.h / 2) - e.y) * dt * 2.6 } tick(e, e.boss ? 2 : 2.6) } for (const b of eb) { b.vx += (vx - b.x) * dt * 9; b.vy += (vy - b.y) * dt * 9 } wipe(b => hypot(b.x - vx, b.y - vy) < 26, GR) }
+  if (B.vortex > 0) { const vx = W * .64, vy = lanes[1] - 34; for (const e of foesNow()) { if (!e.boss) { e.x += (vx - e.x) * dt * 2.6; e.y += (vy + (e.fly ? 0 : e.h / 2) - e.y) * dt * 2.6 } tick(e, e.boss ? 2 : 2.6) } for (const b of eb) { b.pull = 1; b.vx += (vx - b.x) * dt * 9; b.vy += (vy - b.y) * dt * 9 } wipe(b => hypot(b.x - vx, b.y - vy) < 26, GR) }
 }
 for (const n of ['slash']) B[n] = 0;
 // every jump she chooses starts with a flash step: nothing can hit her for a moment, then it has to recharge
@@ -585,6 +587,7 @@ function step(dt0) {
     if (b.hang) { if (b.t > b.hang) { b.hang = 0; const a = atan2(P.y - 26 - b.y, PX - b.x); b.vx = cos(a) * 270 * pace; b.vy = sin(a) * 270 * pace; Snd.play('eshoot', .16) } }
     if (b.home && b.t < b.home && b.x > PX + 40) { const a = atan2(P.y - 26 - b.y, PX - b.x), v = hypot(b.vx, b.vy), k = min(1, fz * 3.2); b.vx += (cos(a) * v - b.vx) * k; b.vy += (sin(a) * v - b.vy) * k }
     if (b.back && b.x < PX - 30) { b.back = 0; b.vx *= -1; b.l = pick(but(b.l)); const y = lanes[b.l] - 28; tel.push({ y: b.l, t: 0, d: .3, kind: 'warn', c: b.c }); b.y = y; b.x = -70 }
+    if (b.pull && !b.hang && !(B.vortex > 0) && fz && hypot(b.vx, b.vy) < 70 || b.t > 12) { b.x2 = 1; burst(b.x, b.y, 5, b.c); continue } // a vortex can leave a shot with no speed: it bursts instead of hanging in the air
     b.x += b.vx * fz; b.y += b.vy * fz; if (b.wave) b.y = b.y0 + sin(b.t * 5) * b.wave;
     if (B.scales > 0 && !b.solid && hypot(b.x - PX, b.y - P.y + 28) < 40) { b.x2 = 1; bul.push({ x: b.x, y: b.y, vx: 460, vy: rnd(-60, 60), t: 0, d: 3, seek: 1 }); burst(b.x, b.y, 4, PK) }
     const dx = abs(b.x - PX), dy = abs(b.y - (P.y - 27)); const near = dx < 5 + b.r * .6 && dy < 9 + b.r * .5; if (near && P.ev <= 0) { if (hurtMe('shot') && !b.solid) b.x2 = 1 }
