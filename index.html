@@ -71,8 +71,8 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
 /* character select */
 #choose{background:var(--ink);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(400px,1fr);overflow:hidden}
 #artbox{position:relative;overflow:hidden;clip-path:polygon(0 0,100% 0,88% 100%,0 100%);background:radial-gradient(circle,#ffffff38 34%,transparent 36%) 0 0/18px 18px,var(--sk)}
-#art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:art .4s cubic-bezier(.1,.9,.2,1)}#art.cutout{object-fit:contain;inset:3vh 8% 0 0;width:92%;height:97%;filter:drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 -4px 0 #fff)}
-@keyframes art{from{transform:translateX(-6%) scale(1.05);opacity:0}}
+#artbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#art{z-index:1;animation:art .26s cubic-bezier(.15,.9,.25,1)}#artbox .bye{animation:bye .26s ease-out forwards}
+@keyframes art{from{transform:translateX(-5%);opacity:0}}@keyframes bye{to{transform:translateX(3%);opacity:0}}
 #info{display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,1.9vh,18px);padding:calc(2vh + var(--t)) calc(4vw + var(--r)) calc(2vh + var(--b)) 1vw;overflow:auto}
 #info h2{font-size:clamp(28px,3.6vw,54px);transform:skewX(-6deg);transform-origin:0 100%}#cline{font-size:18px;color:#d9cff0}
 #skins{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;max-width:560px}#skins button{aspect-ratio:1;padding:0;border:4px solid #4a3e66;overflow:hidden;transition:transform .12s}#skins i{display:block;width:100%;height:100%;background:var(--paper) 50% 15%/cover}#skins button:hover{transform:translateY(-3px)}#skins .on{border-color:#fff;outline:4px solid var(--sk)}
@@ -138,10 +138,10 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
 #title .lead{margin:6px 0 8px;font-size:15px}#title .jp{display:none}#title .row{gap:8px 14px}#title .row .go{min-height:44px;padding:8px 18px;font-size:17px}.go{min-height:48px;padding:10px 24px;font-size:19px}#info{justify-content:flex-start;gap:7px;padding-top:10px}#info h2{font-size:24px}#cline{font-size:15px}#skins{grid-template-columns:repeat(6,52px)}#stages button{height:34px;font-size:15px}.sk i{width:48px;height:48px}.sk{grid-template-columns:48px 1fr}.sk b{font-size:16px}.sk span{font-size:15px;line-height:1.2}.how{display:none}
 #talk .f{bottom:calc(112px + var(--b));width:min(28vw,44vh)}#bub{min-height:88px;padding:16px 20px 10px;bottom:calc(10px + var(--b))}#who{font-size:16px;padding:6px 14px;top:-20px}.panel{gap:9px}.panel h2{font-size:40px}#over img{height:26vh}}
 @media(orientation:portrait){#title{background:linear-gradient(165deg,var(--paper) 0 53%,var(--ink) 53% 53.8%,var(--red) 53.8%);align-content:start;padding-top:calc(7vh + var(--t))}#title .dots{mask:linear-gradient(165deg,transparent 54%,#000);-webkit-mask:linear-gradient(165deg,transparent 54%,#000)}#title .txt{width:auto}#title h1{font-size:clamp(56px,19vw,120px)}#title img{height:84vh;right:-8vw;bottom:-39vh}#title .lead{max-width:17em}
-#choose{grid-template-columns:1fr;grid-template-rows:33vh minmax(0,1fr)}#artbox{clip-path:polygon(0 0,100% 0,100% 90%,0 100%)}#art.cutout{inset:2vh 0 0;width:100%;height:200%;object-position:50% 0}#info{justify-content:flex-start;padding:6px calc(18px + var(--r)) calc(14px + var(--b)) calc(18px + var(--l));gap:10px}#skins,#stages,.sk{max-width:none}#stages{gap:4px}#stages button{height:42px;font-size:15px}.how{display:none}#info .row{position:sticky;bottom:0;background:var(--ink);padding:6px 0 4px;margin-top:auto}#info .go{flex:1}#cline{font-size:16px}.sk span{font-size:15px;line-height:1.25}
+#choose{grid-template-columns:1fr;grid-template-rows:33vh minmax(0,1fr)}#artbox{clip-path:polygon(0 0,100% 0,100% 90%,0 100%)}#info{justify-content:flex-start;padding:6px calc(18px + var(--r)) calc(14px + var(--b)) calc(18px + var(--l));gap:10px}#skins,#stages,.sk{max-width:none}#stages{gap:4px}#stages button{height:42px;font-size:15px}.how{display:none}#info .row{position:sticky;bottom:0;background:var(--ink);padding:6px 0 4px;margin-top:auto}#info .go{flex:1}#cline{font-size:16px}.sk span{font-size:15px;line-height:1.25}
 #boss{top:calc(92px + var(--t));width:calc(100vw - 32px)}#combo{top:calc(168px + var(--t))}#skills{left:0;right:0;justify-content:space-evenly}#skills button{width:88px}#skills small{font-size:16px}#hint{bottom:calc(136px + var(--b))}#talk .f{width:42vw;bottom:calc(190px + var(--b))}#fl{left:12px}#fr{right:12px}#bub{min-height:158px;left:10px;right:10px;padding:22px 18px 14px}}
 @media(max-width:380px){.tr button{width:42px;height:42px}#hearts i{width:19px;height:18px}#face{width:54px;height:54px}}
-@media(prefers-reduced-motion:reduce){#card div,#art{animation:none}}
+@media(prefers-reduced-motion:reduce){#card div,#art{animation:none}#artbox .bye{display:none}}
 #modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:600px}#modes button{height:50px;padding:0 4px;font:400 16px/1 var(--big);background:#352a52}#modes b,#modes small{display:block;font-weight:400}#modes i{font-style:normal}#modes small{margin-top:4px;font:700 13px/1 "Zen Maru Gothic",sans-serif}#modes button:hover{background:#54467a}#modes .on{background:var(--pink);color:var(--ink)}#mline{margin-top:4px;font-size:15px;color:#d9cff0}
 /* phones */
 #title{overflow:hidden;overflow:clip}
@@ -259,7 +259,7 @@ body:not(.pc) :is(#sopen,#popts,#npad){display:none}@media(orientation:portrait)
   <p>Welcome to Shall Strike 1.1! I hope you enjoy the game. The game will be updated weekly as we go for more content, but feel free to try and collect all the cards first.</p>
   <p class="free">The game is always <b>FREE TO PLAY</b>, but you can always buy me a coffee on <a href="https://ko-fi.com/otakuai2345" target="_blank" rel="noopener">Ko-fi.com/otakuai2345</a></p></dialog>
 <section class="menu" id="choose" hidden>
-  <div id="artbox"><img id="art" alt=""></div>
+  <div id="artbox"></div>
   <div id="info">
     <div><h2 id="cname"></h2><p id="cline"></p></div>
     <div id="skins" role="group" aria-label="Choose an outfit"></div>

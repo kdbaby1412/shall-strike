@@ -491,11 +491,19 @@ function wkOver() { // down against the weekly boss: the score counts all the sa
 }
 function title() { M = MODES[lvl]; mode = 'title'; Snd.get('title'); Snd.music('title'); show(); const s = store.get('stage', 0), b = store.get('best', 0); $('best').textContent = b ? `Best score ${b.toLocaleString('en')}` : ''; const n = CARDS.filter(c => mine()[c.id]).length; $('cards').textContent = n ? `Achievements ${n}/${CARDS.length}` : 'Achievements' }
 let selStage = 0;
-function choose() { M = MODES[lvl]; mode = 'choose'; selStage = min(store.get('last', 0), store.get('stage', 0)); show(); paintChoose() }
+function choose() { M = MODES[lvl]; mode = 'choose'; selStage = min(store.get('last', 0), store.get('stage', 0)); show(); paintChoose(); artAll() }
+// the big pictures wait ready in memory, so that changing the outfit is instant: the new one slides over the old one
+const ARTS = {}; let artNow = -1, artWant = -1;
+const artOf = i => ARTS[i] ||= (() => { const m = new Image; m.decoding = 'async'; m.src = 'art/' + SKINS[i].art; m.style.objectPosition = SKINS[i].pos || ''; m.ok = m.decode().catch(() => { delete ARTS[i] }); return m })();
+const artAll = async () => { for (let d = 0; d < 6; d++) await artOf((skin + [0, 1, 5, 2, 4, 3][d]) % SKINS.length).ok }; // the neighbours first
+async function artShow(i) {
+  if (artWant === i) return; artWant = i; const m = artOf(i); await m.ok; await m.decode().catch(() => {}); if (artWant !== i) return;
+  const box = $('artbox'), old = $('art'), first = artNow < 0; artNow = i; for (const x of [...box.children]) if (x !== old) x.remove(); if (old === m) return; if (old) { old.id = ''; old.alt = ''; old.className = 'bye' } m.id = 'art'; m.className = first ? 'first' : ''; m.alt = `${SKINS[i].n}, full picture`; box.style.setProperty('--sk', `rgb(${SKINS[i].c})`); box.append(m); if (old) setTimeout(() => { if (old.className === 'bye') { old.remove(); old.className = '' } }, 260);
+}
 function paintChoose() {
   const k = SKINS[skin], un = store.get('stage', 0); $('cname').textContent = k.n; $('cline').textContent = k.line; document.body.style.setProperty('--sk', `rgb(${k.c})`);
   for (const [id, key] of [['q', k.q], ['e', k.e]]) { const b = $('sk' + id); b.querySelector('b').textContent = key[0]; b.querySelector('span').textContent = key[2]; b.querySelector('i').style.backgroundImage = `url(${ico(id === 'e' ? 1 : 0)})` }
-  const a = $('art'); a.className = k.cut ? 'cutout' : ''; a.style.objectPosition = k.pos || ''; a.src = 'art/' + k.art; a.alt = `${k.n}, full picture`; a.style.animation = 'none'; void a.offsetWidth; a.style.animation = '';
+  artShow(skin);
   [...$('skins').children].forEach((b, i) => { b.classList.toggle('on', i === skin); b.setAttribute('aria-pressed', i === skin) });
   $('modes').innerHTML = ''; MODES.forEach((m, i) => { const b = document.createElement('button'); b.innerHTML = `<b><i>Shall </i>${m.n}</b><small>${m.e}</small>`; b.className = i === lvl ? 'on' : ''; b.setAttribute('aria-pressed', i === lvl); b.onclick = () => { lvl = i; M = m; store.set('mode', i); Snd.play('click', .4); paintChoose(); $('modes').children[i].focus({ preventScroll: true }) }; $('modes').append(b) }); $('mline').textContent = M.d;
   $('stages').innerHTML = ''; STAGES.forEach((s, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.disabled = i > un; b.className = i === selStage ? 'on' : ''; b.setAttribute('aria-label', i > un ? `Stage ${i + 1}, locked` : `Stage ${i + 1}, ${s.en}`); b.onclick = () => { selStage = i; Snd.play('click', .4); paintChoose() }; $('stages').append(b) }); { const b = myLadder(selStage)[0]; $('sname').textContent = `Stage ${selStage + 1}: ${STAGES[selStage].en}` + (b ? `, best ${b.s.toLocaleString('en')}` : '') }
@@ -1526,7 +1534,7 @@ function frame(t) { const ms = t - prev || 0, all = min(.068, ms / 1000), n = al
 (async () => {
   setTouch(matchMedia('(pointer:coarse)').matches); Snd.mute(Snd.muted); resize(); const bar = $('load').querySelector('i'); bar.style.width = '30%';
   await Promise.race([Promise.allSettled([load('full.webp'), document.fonts.load('40px "Dela Gothic One"', 'Shall蝶' + KANA), document.fonts.load('700 16px "Zen Maru Gothic"', 'Shall')]), new Promise(r => setTimeout(r, 4000))]);
-  $('load').hidden = true; title(); Snd.init(); requestAnimationFrame(frame); [...COMMON, ...skinPics(skin)].forEach(f => load(f).catch(() => {}));
+  $('load').hidden = true; title(); setTimeout(() => { if (!navigator.connection?.saveData) artAll() }, 1200); Snd.init(); requestAnimationFrame(frame); [...COMMON, ...skinPics(skin)].forEach(f => load(f).catch(() => {}));
 })();
 for (const n of ['dragon', 'heron']) load(`spirit_${n}.webp`).catch(() => {});
 // a small window into the game for testing
