@@ -16,7 +16,7 @@ window.STORY = {
   ],
 };
 window.SKINS = [
-  { id: 'academy', mv: 'broom', mz: [21, 32], n: 'Academy Shall', line: 'Came for the reunion. Stayed for the drink.', c: '216,18,60', art: 'art_academy2.webp', th: 'th_academy.webp', pos: '58% 12%', q: ['Crimson Beam', '紅閃砲', 'One giant beam. Their shots burn up.'], e: ['Shadow Step', '影歩', 'Time slows down. Nothing touches me.'] },
+  { id: 'academy', mv: 'broom', mz: [21, 32], n: 'Academy Shall', line: 'Came for the reunion. Stayed for the drink.', c: '216,18,60', art: 'art_academy2.webp', th: 'th_academy.webp', pos: '58% 12%', q: ['Crimson Beam', '紅閃砲', 'One giant beam. Their shots burn up.'], e: ['Shadow Step', '影歩', 'Time slows down. Nothing touches me. I hit harder.'] },
   { id: 'dragon', mv: 'fly', mz: [18, 40], n: 'Dragon Shall', line: 'Yes, the tail is real. Stop asking.', c: '255,70,130', art: 'art_dragon.webp', pos: '48% 0', q: ['Dragon Breath', '竜の息吹', 'Fire on all three levels. Close range.'], e: ['Dragon Scales', '竜鱗の盾', 'Shots bounce off. Return to sender.'] },
   { id: 'neon', mv: 'board', mz: [15, 31], n: 'Neon Shall', line: 'Parked the bike on the roof. Don’t ask how.', c: '255,60,110', art: 'art_neon3.webp', th: 'th_neon3.webp', pos: '58% 4%', q: ['Bullet Hurricane', '弾丸嵐', 'Shots that chase. Good luck hiding.'], e: ['Cold Drink', '一気飲み', 'One heart back. Double fire. Refreshing.'] },
   { id: 'pirate', mv: 'barrel', mz: [22, 25], n: 'Captain Shall', line: 'The ship is in the lake. The lake is fine.', c: '230,40,50', art: 'art_pirate3.webp', th: 'th_pirate3.webp', pos: '64% 20%', q: ['Broadside', '一斉砲撃', 'It rains cannonballs. On everyone.'], e: ['Plunder', '略奪', 'One big slash. Shots gone, item mine.'] },
@@ -65,7 +65,7 @@ window.BOSSES = {
 // The weekly bosses, the newest first. film: the intro, card: chance in % that a win brings the boss's own card, hp / midhp: health of the boss and of the middle boss, tune: how hard it is (fit: damage of each outfit in this stage only, so that all six have a fair chance on the ladder)
 window.WEEKS = [
   { id: 'aday', name: 'AdayASMR', jp: '今週の強敵', en: 'Midnight Studio', boss: 'aday', mid: 'piano', song: 'music2', midsong: 'music3', film: 'art/weekly/aday.mp4', drop: { legendary: 25, ultra: 5 }, ends: '2027-01-04T17:06:00Z', hp: 1745, midhp: 560,
-    tune: { ease: .6, shot: 1.44, fly: 1.05, hp: 1, foes: 1.1, rage: .5, heli: 1, inv: 1.25, fit: [1.42, .87, .96, 1.06, .87, 1.25] } },
+    tune: { ease: .6, shot: 1.44, fly: 1.05, hp: 1, foes: 1.1, rage: .5, heli: 1, inv: 1.25, fit: [1, .87, .96, 1.06, .87, 1.25] } },
 ];
 Object.assign(window.BOSSES, {
   piano: { n: 'Fortissimo', t: 'The Haunted Grand Piano', c: '190,110,255', pre: [], post: [] },

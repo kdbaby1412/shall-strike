@@ -362,7 +362,7 @@ function bossStep(e, dt) {
   if ((e.mv = (e.mv ?? 1) - dt) < 0 && !(e.jt > 0) && !tel.some(t => t.from === e)) { e.mv = 99; const o = but(e.lane); e.lane = Math.random() < .55 && P.lane !== e.lane ? P.lane : pick(o); e.jy = e.y; e.jt = .45; Snd.play('jump', .2, .7) }
 }
 function hurtFoe(e, d) {
-  if (e.hp <= 0 || e.gone || e.x > W + 30 && !e.boss || e.armor > 0) return; d *= B.curse > 0 ? CURSE : 1; if (stage === WK) d *= M.fit[skin]; e.hp -= d * (B.fury > 0 ? 2 : 1); e.hit = .07;
+  if (e.hp <= 0 || e.gone || e.x > W + 30 && !e.boss || e.armor > 0) return; d *= (B.curse > 0 ? CURSE : 1) * (B.slow > 0 ? ACAD.slow : 1); if (stage === WK) d *= M.fit[skin]; e.hp -= d * (B.fury > 0 ? 2 : 1); e.hit = .07;
   if (e.boss && (e.hurtAcc = (e.hurtAcc || 0) + d) > e.mh * .1) { e.hurtAcc = 0; if (!(e.sh > 0)) e.ow = .32 }
   if (e.mvt != null && e.hp > 0) { if (e.mvt < 3 && e.hp <= e.mh * (.75 - e.mvt * .25)) movement(e, e.mvt + 1); return }
   if (e.boss && e.mvt == null && !e.raged && e.hp <= e.mh * (M.rage || .5)) return change(e);
@@ -414,6 +414,8 @@ function skill(i) {
   ghosts = []; cut = { me: 1, i, t: 0, en: k[0], jp: k[1], go: () => cast(skin, i) };
 }
 const foesNow = () => foes.filter(e => !e.gone && !e.dying && e.x < W + 30), mid = e => e.fly ? e.y : e.y - e.h / 2;
+// Academy Shall's two skills. beam: damage of Crimson Beam to a boss and to monsters, slow: how much harder she hits while Shadow Step slows time
+const ACAD = { beam: [5, 5.5], slow: 2.1 };
 function cast(s, i) {
   P.cast = .6; kick(6); imp = { t: 0, x: tipX(), y: P.y - 30, c: SKINS[s].c };
   if (s === 5) { if (i) { B.saw = 6; Snd.play('beam', .6, 1.8) } else { for (const l of three) saws.push({ x: PX - 30 - abs(l - P.lane) * 26, l, t: 0 }); Snd.play('beam', .7, 1.6) } }
@@ -432,7 +434,7 @@ function powers(dt) {
   const vor = B.vortex > 0, fre = B.freeze > 0; for (const k in B) if (k !== 'sideN') B[k] = max(0, B[k] - dt);
   if (!(boss && boss.dying) && !P.dead) { if (vor && !B.vortex) collapse(); if (fre && !B.freeze) crush() }
   const y = P.y - 25, tick = (e, d) => { e.bt = (e.bt || 0) - dt; if (e.bt < 0) { e.bt = .08; hurtFoe(e, d); return 1 } }, wipe = (f, c) => { eb = eb.filter(b => { const k = f(b); if (k) { burst(b.x, b.y, 3, c); score += pts(5) } return !k }) };
-  if (B.beam > 0) { kick(2); for (const e of foesNow()) if (e.x + e.w / 2 > PX && abs(mid(e) - y) < e.h / 2 + 26 && tick(e, e.boss ? 2.6 : 4)) burst(e.x - e.w * .3, y + rnd(-14, 14), 3, PK, 150); wipe(b => b.x > PX && abs(b.y - y) < 32, PK) }
+  if (B.beam > 0) { kick(2); for (const e of foesNow()) if (e.x + e.w / 2 > PX && abs(mid(e) - y) < e.h / 2 + 26 && tick(e, ACAD.beam[e.boss ? 0 : 1])) burst(e.x - e.w * .3, y + rnd(-14, 14), 3, PK, 150); wipe(b => b.x > PX && abs(b.y - y) < 32, PK) }
   if (B.breath > 0) { kick(1.5); const R = W * .68; for (const e of foesNow()) if (e.x > PX && e.x < PX + R + 20 && tick(e, e.boss ? 2 : 3.4)) burst(e.x, mid(e), 3, OR, 120); wipe(b => b.x > PX && b.x < PX + R * .75, OR); for (let i = 0; i < 4; i++) { const a = rnd(-.62, .62), v = rnd(260, 460); parts.push({ x: tipX() + 6, y: tipY(), vx: cos(a) * v, vy: sin(a) * v, t: 0, d: rnd(.4, .75), c: pick([OR, YE, RED, PK]), z: rnd(7, 17), g: -60, fire: 1 }) } }
   for (const w of saws) { w.t += dt; w.x += 330 * dt; const wy = lanes[w.l] - 28; kick(1); for (const e of foesNow()) if (abs(e.x - w.x) < e.w / 2 + 30 && abs(mid(e) - wy) < e.h / 2 + 26 && tick(e, e.boss ? 7 : 9)) burst(e.x, wy, 7, OR, 190); wipe(b => abs(b.x - w.x) < 36 && abs(b.y - wy) < 36, OR); if (Math.random() < .7) parts.push({ x: w.x - 10, y: lanes[w.l] - 4, vx: -rnd(60, 190), vy: -rnd(20, 110), t: 0, d: .4, c: pick([OR, YE]), z: 2.4 }) } saws = saws.filter(w => w.x < W + 50);
   if (B.saw > 0) { if (Math.random() < .5) kick(1); for (const e of foesNow()) if (e.x > PX - 30 && e.x < PX + 112 && abs(mid(e) - (P.y - 26)) < e.h / 2 + 30 && tick(e, e.boss ? 6 : 12)) burst(e.x - 10, mid(e), 6, OR, 180); wipe(b => b.x > PX - 14 && b.x < PX + 66 && abs(b.y - P.y + 27) < 32, OR); parts.push({ x: PX + 54, y: P.y - 20, vx: rnd(20, 150), vy: rnd(-130, 60), t: 0, d: .35, c: pick([OR, YE, RED]), z: 2.6 }) }
@@ -1618,7 +1620,7 @@ function frame(t) { const ms = t - prev || 0, all = min(.068, ms / 1000), n = al
 (async () => {
   setTouch(matchMedia('(pointer:coarse)').matches); Snd.mute(Snd.muted); resize(); const bar = $('load').querySelector('i'); bar.style.width = '30%';
   await Promise.race([Promise.allSettled([load('full.webp'), document.fonts.load('40px "Dela Gothic One"', 'Shall蝶' + KANA), document.fonts.load('700 16px "Zen Maru Gothic"', 'Shall')]), new Promise(r => setTimeout(r, 4000))]);
-  $('load').hidden = true; title(); setTimeout(() => { if (!navigator.connection?.saveData) artAll() }, 1200); if (CLOUD) { accPaint(); sync(1) } Snd.init(); requestAnimationFrame(frame); [...COMMON, ...skinPics(skin)].forEach(f => load(f).catch(() => {}));
+  $('load').hidden = true; title(); artOf(skin); setTimeout(() => { if (!navigator.connection?.saveData) artAll() }, 1200); if (CLOUD) { accPaint(); sync(1) } Snd.init(); requestAnimationFrame(frame); [...COMMON, ...skinPics(skin)].forEach(f => load(f).catch(() => {}));
 })();
 for (const n of ['dragon', 'heron']) load(`spirit_${n}.webp`).catch(() => {});
 // a small window into the game for testing
