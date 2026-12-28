@@ -1,7 +1,9 @@
 // The card collection. To add a card: put NAME.webp (full picture) and NAME_s.webp (300 x 420) in art/cards/ and add a line here.
 // r is the rarity: normal, rare, legendary or ultra (the best). by is who made the picture, if it was not Spadaken. The more artistic the picture, the higher the grade.
 const CARDS = [
+  { id: 'arrow', r: 'rare', n: "Aurora's Arrow", line: "She never misses. The deer is just watching.", by: 'OtakuAI Studio' },
   { id: 'rider', r: 'rare', n: "Night Rider", line: "Parked where the sign said not to." },
+  { id: 'lantern', r: 'normal', n: "Lantern Wishes", line: "She wished for one day without bosses.", by: 'OtakuAI Studio' },
   { id: 'break', r: 'normal', n: "Five Minute Break", line: "It has been two hours." },
   { id: 'watch', r: 'rare', n: "Rooftop Watch", line: "The helicopter is also hers." },
   { id: 'raccoon', r: 'legendary', n: "Iron Raccoon", line: "He only looks at trash cans." },
