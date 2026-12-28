@@ -565,7 +565,8 @@ function director(dt) {
 }
 
 function step(dt0) {
-  T += dt0; for (const h of ghosts) h.t += dt0; ghosts = ghosts.filter(h => h.t < GL); // also while a skill picture or a hit pause holds the game if ((cardT -= dt0) < 0 && !$('card').hidden) $('card').hidden = true;
+  T += dt0; for (const h of ghosts) h.t += dt0; ghosts = ghosts.filter(h => h.t < GL);
+  if ((cardT -= dt0) < 0 && !$('card').hidden) $('card').hidden = true;
   if (cut) { cut.t += dt0; if (cut.t > (cut.me ? .75 : 1.25)) { const c = cut; cut = null; c.go() } return }
   shake = max(0, shake - dt0 * 26); flash = max(0, flash - dt0 * 1.6); if (stop > 0) { stop -= dt0; return }
   const dt = dt0 * (B.slow > 0 ? .32 : 1) * (P.dead ? .4 : 1), fz = B.freeze > 0 ? 0 : dt;
@@ -684,7 +685,8 @@ function drawTel(t) {
 function hero() {
   const K = SKINS[skin], n = 'sk_' + K.id, v = K.mv, k = v === 'barrel' ? .76 : SK, up = lift(), f = pose(), c = K.c, y = P.y, run = min(1, roll);
   for (const h of ghosts) spr(n, h.f, PX - h.t * 90, h.y + 1 - up, { k, a: .45 * (1 - h.t / GL), w: '#ff6ea8' }); if (P.dead > .5) return;
-  { const w = v === 'run' || v === 'barrel' ? 26 : 21, q = P.hop > 0 ? 1 - P.hop / P.hd : 1; if (P.leap || P.hop <= 0) shadow(PX, P.ty, w); else if (q > .4) shadow(PX, P.ty, w * (q - .4) / .6) } // grows as she lands if (B.slow > 0 || B.fury > 0) glow(B.fury > 0 ? OR : PK, PX, y - 28, 52 + 4 * sin(T * 12), .75);
+  { const w = v === 'run' || v === 'barrel' ? 26 : 21, q = P.hop > 0 ? 1 - P.hop / P.hd : 1; if (P.leap || P.hop <= 0) shadow(PX, P.ty, w); else if (q > .4) shadow(PX, P.ty, w * (q - .4) / .6) }
+  if (B.slow > 0 || B.fury > 0) glow(B.fury > 0 ? OR : PK, PX, y - 28, 52 + 4 * sin(T * 12), .75);
   if ((v === 'run' || v === 'barrel') && P.hop <= 0 && roll > .3 && mode === 'play' && Math.random() < .13) dust(PX - 12, y, 1);
   const bl = P.inv > 0 && P.ow <= 0 && floor(T * 18) % 2 && B.slow <= 0, q = P.hop > 0 ? sin(clamp(1 - P.hop / P.hd, 0, 1) * PI) : 0, jab = P.cast > 0 ? sin(min(1, P.cast / .19) * PI) : 0;
   let rot = q * (P.up ? -.16 : .13), x = PX + (B.saw > 0 ? rnd(-1, 1) : 0) + jab * 3; if (v === 'broom') rot += sin(T * 3 + 1) * .035; if (v === 'fly') rot += .05 * run - jab * .05; if (v === 'board') rot += sin(T * 2.6) * .03 - .03 * run; if (v === 'float') rot += .07 * run + sin(T * 1.7) * .02; if (v === 'barrel') rot += sin(T * 5) * .05; if (P.ow > 0) rot -= .16;
