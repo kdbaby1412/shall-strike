@@ -302,6 +302,7 @@ function hurtFoe(e, d) {
   combo++; comboT = 2.8; kills++; add(e.pts); if (combo === 25 || combo === 60) { B.fury = max(B.fury, 6); say(PX + 40, P.y - 80, 'FEVER', '#ffd34d', 24); Snd.play('power', .6, 1.3) }
   if (--dropIn <= 0 || big) { dropIn = 9 + (stage >> 2); drop(e.x, m, e.lane) }
 }
+let base = 0, fightT = 0, top3 = 0, bonus = null; // score when this stage began, seconds of boss fight, score at the three minute mark, extra points for a win
 const add = p => { score += p * min(8, 1 + floor(combo / 5)) };
 
 // ---------- things to pick up ----------
@@ -390,15 +391,15 @@ async function begin(s, fresh, atBoss) {
   try { await Promise.all(all.map(f => load(f).then(() => { bar.style.width = ++n / all.length * 100 + '%' }))) } catch { $('load').querySelector('p').textContent = 'Some pictures did not load. Check your connection.'; $('retry').hidden = false; $('retry').onclick = () => { $('retry').hidden = true; $('load').querySelector('p').textContent = 'Loading'; begin(s, fresh, atBoss) }; return }
   $('load').hidden = true; for (const f in IMG) if (/^\d_/.test(f) && +f[0] !== s) { delete IMG[f]; delete wait[f] }
   stage = s; phase = 'run'; st = 0; next = 1.6; heliT = 9; reset(); cds[0] = cds[1] = 0; ch[0] = ch[1] = 1; dropIn = 4;
-  if (fresh) { score = 0; P.gun = 1 + min(2, s >> 1); kills = 0 } P.hp = 5; P.inv = 1.5; resize(); build(); if (s < 9) stagePics(s + 1).forEach(f => /^b_|^face/.test(f) && load(f).catch(() => {}));
+  base = score; fightT = top3 = 0; if (fresh) { score = base = 0; P.gun = 1 + min(2, s >> 1); kills = 0 } P.hp = 5; P.inv = 1.5; resize(); build(); if (s < 9) stagePics(s + 1).forEach(f => /^b_|^face/.test(f) && load(f).catch(() => {}));
   if (atBoss) { made = [-100, -100, -100]; segs = []; decor = []; build(); st = len() + 1; P.gun = min(5, 2 + (s >> 2)) } store.set('stage', max(store.get('stage', 0), s)); store.set('last', s); Snd.music(STAGES[s].song); Snd.ready('boss' + (s + 1)); tuto = 9; $('hint').textContent = '';
   const go = () => { mode = 'play'; show(); if (!atBoss) card(STAGES[s].jp, STAGES[s].en); if (s === 0 && fresh && !atBoss) { tuto = 1; hint() } };
   if (s === 0 && fresh && !atBoss) talk(STORY.open, null, go); else go();
 }
-function hint() { $('hint').textContent = tuto === 1 ? (touch ? 'Tap a higher level to jump up' : 'Move the mouse up to jump to a higher level') : tuto === 2 ? (touch ? 'Every tap fires a beam' : 'Click to fire a beam. She also shoots by herself') : tuto === 3 ? (touch ? 'Tap a skill button' : 'Press Q or E to use a skill') : '' }
+function hint() { $('hint').textContent = tuto === 1 ? (touch ? 'Tap a higher level to jump up' : 'Press the up arrow to jump to a higher level') : tuto === 2 ? (touch ? 'Every tap fires a beam' : 'Press Space or click to fire a beam. She also shoots by herself') : tuto === 3 ? (touch ? 'Tap a skill button' : 'Press A or D to use a skill') : '' }
 let cardT = 0;
 function card(p, b, c1, ink) { const c = $('card'); c.querySelector('p').textContent = p; c.querySelector('.big').textContent = b; c.style.setProperty('--cb', c1 || ''); c.style.setProperty('--ci', ink || ''); c.hidden = true; void c.offsetWidth; c.hidden = false; cardT = 1.7 }
-function won() { phase = 'clear'; endT = 1.1; $('boss').hidden = true; eb = []; tel = []; Snd.music(null); Snd.play('power', .7) }
+function won() { phase = 'clear'; bonus = { hearts: P.hp * 500, time: max(0, floor(120 - fightT)) * 25 }; score += bonus.hearts + bonus.time; endT = 1.1; $('boss').hidden = true; eb = []; tel = []; Snd.music(null); Snd.play('power', .7) }
 function over(win) {
   mode = 'over'; const b = store.get('best', 0), nb = score > b; if (nb) store.set('best', score); const o = $('over'), ab = !win && phase === 'boss';
   o.querySelector('h2').textContent = win ? 'Good morning' : 'Down'; $('msg').textContent = win ? 'The clock says 8:00. Everybody turned up.' : `${ab ? BOSSES[STAGES[stage].boss].n + ' won this round.' : `You fell at ${STAGES[stage].en}.`}`;
@@ -413,10 +414,10 @@ function paintChoose() {
   for (const [id, key] of [['q', k.q], ['e', k.e]]) { const b = $('sk' + id); b.querySelector('b').textContent = key[0]; b.querySelector('span').textContent = key[2]; b.querySelector('i').style.backgroundImage = `url(${ico(id === 'e' ? 1 : 0)})` }
   const a = $('art'); a.className = k.cut ? 'cutout' : ''; a.style.objectPosition = k.pos || ''; a.src = 'art/' + k.art; a.alt = `${k.n}, full picture`; a.style.animation = 'none'; void a.offsetWidth; a.style.animation = '';
   [...$('skins').children].forEach((b, i) => { b.classList.toggle('on', i === skin); b.setAttribute('aria-pressed', i === skin) });
-  $('stages').innerHTML = ''; STAGES.forEach((s, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.disabled = i > un; b.className = i === selStage ? 'on' : ''; b.setAttribute('aria-label', i > un ? `Stage ${i + 1}, locked` : `Stage ${i + 1}, ${s.en}`); b.onclick = () => { selStage = i; Snd.play('click', .4); paintChoose() }; $('stages').append(b) }); $('sname').textContent = `Stage ${selStage + 1}: ${STAGES[selStage].en}`;
+  $('stages').innerHTML = ''; STAGES.forEach((s, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.disabled = i > un; b.className = i === selStage ? 'on' : ''; b.setAttribute('aria-label', i > un ? `Stage ${i + 1}, locked` : `Stage ${i + 1}, ${s.en}`); b.onclick = () => { selStage = i; Snd.play('click', .4); paintChoose() }; $('stages').append(b) }); { const b = myLadder(selStage)[0]; $('sname').textContent = `Stage ${selStage + 1}: ${STAGES[selStage].en}` + (b ? `, best ${b.s.toLocaleString('en')}` : '') }
 }
 function show() {
-  for (const [id, m] of [['title', 'title'], ['choose', 'choose'], ['paused', 'pause'], ['over', 'over'], ['talk', 'talk'], ['prize', 'prize'], ['album', 'album']]) $(id).hidden = mode !== m;
+  for (const [id, m] of [['title', 'title'], ['choose', 'choose'], ['paused', 'pause'], ['over', 'over'], ['talk', 'talk'], ['prize', 'prize'], ['album', 'album'], ['ladder', 'ladder']]) $(id).hidden = mode !== m;
   $('hud').hidden = mode !== 'play' && mode !== 'pause'; $('boss').hidden = !boss || boss.dying; if (mode !== 'play') held = false; if (mode !== 'play' && mode !== 'pause') $('card').hidden = true; hudKey = '';
 }
 
@@ -456,6 +457,43 @@ function tracks(msg) {
     if (own) b.children[0].style.backgroundImage = `url(art/face_${k}.webp)`; else b.children[0].textContent = '?'; b.querySelector('b').textContent = own ? t : 'Not found yet'; b.querySelector('small').textContent = own ? `${BOSSES[k].n}, stage ${i + 1}` : `Beat the stage ${i + 1} boss`; b.setAttribute('aria-label', own ? `${on ? 'Stop' : 'Play'} ${t}` : `Song ${i + 1}, not found yet`); b.children[2].className = own ? on ? 'stop' : 'play' : '';
     b.onclick = () => { Snd.init(); if (on) Snd.music('music1'); else { if (Snd.muted) Snd.mute(false); Snd.music('boss' + (i + 1)); Snd.ready('boss' + (i + 1)) } tracks() }; box.append(b) }); if (at >= 0) box.children[at]?.focus({ preventScroll: true });
 }
+
+// ---------- ladder: a ranking for every stage ----------
+// Always kept on this device. When ladder.js names a server, the world ranking is shown as well.
+const WORLD = String(window.LADDER || '').replace(/\/+$/, ''), myLadder = s => { const l = store.get('ladder', {})[s]; return Array.isArray(l) ? l : [] };
+let lad = { s: 0, mine: null, go: null, world: null, n: 0 };
+const me = () => { let i = store.get('pid', ''); if (!i) { i = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); store.set('pid', i) } return i };
+const tidy = t => t.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+function keep(e) { const all = store.get('ladder', {}), l = myLadder(lad.s).filter(x => x.id !== e.id); l.push(e); l.sort((a, b) => b.s - a.s); all[lad.s] = l.slice(0, 10); store.set('ladder', all) }
+function ladderWin(go) { const e = { id: Date.now(), n: store.get('name', '') || 'Shall', s: score - base, k: skin }; lad = { s: stage, mine: e, go, world: null, n: lad.n }; keep(e); openLadder() }
+function ladder(s = min(store.get('last', 0), store.get('stage', 0))) { lad = { s, mine: null, go: null, world: null, n: lad.n }; openLadder() }
+function openLadder() {
+  mode = 'ladder'; const e = lad.mine; $('lform').hidden = !e; $('lnext').textContent = e ? 'Next' : 'Back'; $('lstages').hidden = !!e; show(); $('ladder').scrollTop = 0;
+  if (e) { $('lscore').textContent = e.s.toLocaleString('en'); $('lbonus').textContent = bonus ? `Includes ${bonus.hearts.toLocaleString('en')} for hearts left and ${bonus.time.toLocaleString('en')} for speed` : ''; $('lname').value = store.get('name', '') }
+  $('lstages').innerHTML = ''; if (!e) STAGES.forEach((s, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.className = i === lad.s ? 'on' : ''; b.setAttribute('aria-label', `Stage ${i + 1}, ${s.en}`); b.setAttribute('aria-pressed', i === lad.s); b.onclick = () => { Snd.play('click', .4); ladder(i); $('lstages').children[i].focus({ preventScroll: true }) }; $('lstages').append(b) });
+  $('lstage').textContent = `Stage ${lad.s + 1}: ${STAGES[lad.s].en}`; rows(); world();
+}
+function rows() {
+  const e = lad.mine, w = lad.world; let l = w ? w.filter(x => !x.me || !e || x.s >= e.s) : myLadder(lad.s).slice(); // the world list holds one row per player, their best
+  if (w && e && !l.some(x => x.me)) { l.push({ ...e, me: 1 }); l.sort((a, b) => b.s - a.s) }
+  const at = e ? l.findIndex(x => w ? x.me : x.id === e.id) : -1, box = $('llist'); box.innerHTML = '';
+  l.slice(0, 10).forEach((x, i) => row(x, i + 1, w ? x.me : e && x.id === e.id)); if (e && (at < 0 || at > 9)) row(e, '…', true);
+  if (!l.length) { const p = document.createElement('li'); p.className = 'none'; p.textContent = 'Nobody has beaten this stage yet. Be the first.'; box.append(p) }
+  $('lnote').textContent = w ? 'World ranking' : lad.off ? 'The world ranking did not answer. These are the best scores on this device.' : 'Best scores on this device';
+}
+function row(x, n, mine) { const li = document.createElement('li'), k = SKINS[x.k] || SKINS[0]; li.innerHTML = '<b></b><i></i><span></span><em></em>'; if (mine) li.className = 'me'; li.children[0].textContent = n; li.children[1].style.backgroundImage = `url(art/face_sh_${k.id}.webp)`; li.children[2].textContent = x.n; li.children[3].textContent = x.s.toLocaleString('en'); $('llist').append(li) }
+function rename() { const n = tidy($('lname').value); store.set('name', n); if (!lad.mine) return; lad.mine.n = n || 'Shall'; keep(lad.mine); rows() }
+const call = (p, o) => fetch(WORLD + p, { ...o, signal: AbortSignal.timeout(6000) }).then(r => { if (!r.ok) throw r.status; return r.json() });
+async function send() { // scores that could not be sent wait here for the next time
+  const q = store.get('unsent', {}); for (const s in q) try { await call('/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me(), stage: +s, name: q[s].n, skin: q[s].k, score: q[s].s }) }); const z = store.get('unsent', {}); if (z[s]?.s === q[s].s) { delete z[s]; store.set('unsent', z) } } catch (e) { if (e === 400) { const z = store.get('unsent', {}); delete z[s]; store.set('unsent', z) } }
+}
+async function world() {
+  if (!WORLD) return; const n = ++lad.n, s = lad.s; lad.off = 0; try { if (!lad.mine) await send(); const r = await call(`/ladder?stage=${s}&id=${me()}`); if (lad.n !== n || mode !== 'ladder') return; lad.world = r.rows } catch { if (lad.n !== n) return; lad.off = 1 } rows();
+}
+function lnext() {
+  const e = lad.mine, go = lad.go; lad.n++; if (!e) return title(); lad.mine = lad.go = null;
+  if (WORLD) { const q = store.get('unsent', {}); if (!(q[lad.s]?.s >= e.s)) { q[lad.s] = { n: e.n, s: e.s, k: e.k }; store.set('unsent', q) } send() } go?.();
+}
 let zoomFrom = null;
 function zoom(c) { zoomFrom = document.activeElement; const z = $('zoom'); z.dataset.r = c.r; $('zimg').src = `art/cards/${c.id}.webp`; $('zimg').alt = c.n; $('zname').textContent = c.n; $('zline').textContent = c.line; $('zrar').innerHTML = `<i>${'★'.repeat(STAR[c.r])}</i>${RN[c.r]}`; z.hidden = false; Snd.play('click', .5); $('zclose').focus({ preventScroll: true }) }
 function unzoom() { $('zoom').hidden = true; $('zimg').removeAttribute('src'); zoomFrom?.isConnected && zoomFrom.focus({ preventScroll: true }) }
@@ -488,7 +526,7 @@ function director(dt) {
       const hp = HP[stage]; boss = { k, boss: 1, lane: 1, x: W + 70, y: lanes[1], hp, mh: hp, w: 52, h: 92, pts: 5000 + stage * 1500, t: 0, c: 1.4, f: 0, hit: 0, sh: 0 }; phase = 'enter'; endT = 1.2; boss.fight = fight; if (!items.length) drop(W + 30, lanes[1] - 24, 1, P.hp < 4 ? 'heart' : 'charge') }
     else if (endT < -5) for (const e of foes) e.gone = 1;
   } else if (phase === 'enter') { if (!foes.includes(boss)) foes.push(boss); boss.x += (homeX() - boss.x) * dt * 4; if ((endT -= dt) < 0) { const f = boss.fight; phase = 'boss'; if (seenTalk[stage]) f(); else { seenTalk[stage] = 1; talk(BOSSES[boss.k].pre, boss.k, f) } } }
-  else if (phase === 'clear' && (endT -= dt) < 0) { const k = STAGES[stage].boss, s = score, gun = P.gun; talk(BOSSES[k].post, k, () => { store.set('stage', max(store.get('stage', 0), min(9, stage + 1))); prize(() => { if (stage < 9) { begin(stage + 1).then(() => { score = s; P.gun = gun }) } else talk(STORY.end, null, () => { load('sit.webp').catch(() => {}); over(true) }) }) }) }
+  else if (phase === 'clear' && (endT -= dt) < 0) { const k = STAGES[stage].boss, s = score, gun = P.gun; talk(BOSSES[k].post, k, () => { store.set('stage', max(store.get('stage', 0), min(9, stage + 1))); prize(() => ladderWin(() => { if (stage < 9) { begin(stage + 1).then(() => { score = base = s; P.gun = gun }) } else talk(STORY.end, null, () => { load('sit.webp').catch(() => {}); over(true) }) })) }) }
 }
 
 function step(dt0) {
@@ -496,6 +534,7 @@ function step(dt0) {
   if (cut) { cut.t += dt0; if (cut.t > (cut.me ? .75 : 1.25)) { const c = cut; cut = null; c.go() } return }
   shake = max(0, shake - dt0 * 26); flash = max(0, flash - dt0 * 1.6); if (stop > 0) { stop -= dt0; return }
   const dt = dt0 * (B.slow > 0 ? .32 : 1) * (P.dead ? .4 : 1), fz = B.freeze > 0 ? 0 : dt;
+  if (phase === 'boss') { fightT += dt0; if (fightT > 180) { top3 = top3 || score; score = min(score, top3) } } // no more points after three minutes, so nobody climbs the ladder by stalling
   if (mode === 'play') { for (const i of [0, 1]) if (ch[i] < 1 && (cds[i] -= dt0) <= 0) { ch[i] = 1; cds[i] = 0; Snd.play('click', .3, 1.5) } if ((comboT -= dt) < 0) combo = 0 }
   cam += SPEED * dt * roll; build(); director(dt); if (mode !== 'play') return; meStep(dt0); powers(dt0);
   for (const e of [...foes]) { if (e.boss && phase !== 'boss' && phase !== 'clear') { e.f += dt * 10; continue } if (fz || e.dying) foeStep(e, fz || dt); else e.hit -= dt; if (!e.gone && !e.dying) { if (abs(e.x - PX) < e.w / 2 && abs(mid(e) - (P.y - 26)) < e.h / 2 + 10 && (!e.boss || e.dv)) { if (e.k === 'bomb') { e.gone = 1; boom(e.x, e.y - 14, 1.6); Snd.play('bigboom', .6); hurtMe('bomb') } else { hurtMe('touch ' + e.k); if (!e.boss && e.mh < 14) hurtFoe(e, 99) } } } }
@@ -568,12 +607,14 @@ function drawBoss(e) {
   if (e.dv && e.dv.t > .95) for (let i = 1; i < 5; i++) spr(n, 7, e.x + i * 22, e.y, { k: BK, a: .18, w: `rgb(${c})` });
   spr(n, f, e.x, e.y + 2 + hov, { w: w ? 1 : 0, rot: low ? .12 : e.dv && e.dv.t > .95 ? -.35 : e.jt > 0 ? sin(e.jt * 7) * .08 : 0, k: BK });
 }
-function crate(x, y, chute, bad, k) {
-  if (chute) { g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); for (const a of [-15, -5, 5, 15]) { g.moveTo(x + a * .5, y - 10); g.lineTo(x + a, y - 32) } g.stroke(); g.fillStyle = bad ? '#3b2b4e' : '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - 32, 17, PI, 0); g.quadraticCurveTo(x + 11, y - 37, x + 5.6, y - 32); g.quadraticCurveTo(x, y - 37, x - 5.6, y - 32); g.quadraticCurveTo(x - 11, y - 37, x - 17, y - 32); g.fill(); g.stroke(); g.fillStyle = '#d8123c'; g.beginPath(); g.moveTo(x - 6, y - 33); g.quadraticCurveTo(x - 6, y - 46, x, y - 48.5); g.quadraticCurveTo(x + 6, y - 46, x + 6, y - 33); g.quadraticCurveTo(x, y - 37, x - 6, y - 33); g.fill() }
-  const n = 'it_' + (bad ? 'bomb' : k), c = bad ? RED : ITEM[k][0], z = 1 + .05 * sin(T * 5 + x * .02); glow(c, x, y, bad ? 30 : 36, bad ? .4 + .3 * sin(T * 14) : .75);
-  if (!bad) { g.save(); g.translate(x, y); g.rotate(T * .7); g.fillStyle = `rgba(${c},.28)`; starP(27, 8, .45); g.fill(); g.restore() }
-  spr(n, 0, x, y, { mid: 1, k: z, rot: chute ? sin(T * 3 + x) * .1 : 0 });
+function crate(x, y, chute, bad, k) { // small on purpose: a thin ring and a twinkle make it easy to find without hiding the fight
+  if (chute) { g.save(); g.translate(x, y - 9); g.scale(.6, .6); g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); for (const a of [-15, -5, 5, 15]) { g.moveTo(a * .4, 0); g.lineTo(a, -22) } g.stroke(); g.fillStyle = bad ? '#3b2b4e' : '#fff'; g.lineWidth = 2.4; g.beginPath(); g.arc(0, -22, 17, PI, 0); g.quadraticCurveTo(11, -27, 5.6, -22); g.quadraticCurveTo(0, -27, -5.6, -22); g.quadraticCurveTo(-11, -27, -17, -22); g.fill(); g.stroke(); g.fillStyle = '#d8123c'; g.beginPath(); g.moveTo(-6, -23); g.quadraticCurveTo(-6, -36, 0, -38.5); g.quadraticCurveTo(6, -36, 6, -23); g.quadraticCurveTo(0, -27, -6, -23); g.fill(); g.restore() }
+  const c = bad ? RED : ITEM[k][0], p = (T * .9 + x * .004) % 1; glow(c, x, y, 17, bad ? .35 + .25 * sin(T * 14) : .4);
+  g.strokeStyle = `rgba(${c},${.55 * (1 - p)})`; g.lineWidth = 1.3; g.beginPath(); g.arc(x, y, 11 + p * 6, 0, 7); g.stroke();
+  spr('it_' + (bad ? 'bomb' : k), 0, x, y, { mid: 1, k: ITK * (1 + .04 * sin(T * 5 + x * .02)), rot: chute ? sin(T * 3 + x) * .1 : 0 });
+  if (!bad) { const a = abs(sin(T * 2.6 + x * .01)); g.save(); g.translate(x + 8, y - 8); g.fillStyle = `rgba(255,255,255,${a})`; starP(3.6 * a + .4, 4, .28); g.fill(); g.restore() }
 }
+const ITK = .64; // item pictures are 36 units tall, shown at about 23
 const disc = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, max(0, r), 0, 7); g.fill() };
 const starP = (r, n = 4, q = .36) => { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i * PI / n, k = i % 2 ? r * q : r; g.lineTo(sin(a) * k, -cos(a) * k) } g.closePath() };
 function drawShot(b) {
@@ -770,23 +811,24 @@ function hud() {
 const setTouch = t => { if (t !== touch) { touch = t; document.body.classList.toggle('touch', t); if (mode === 'play') hint() } };
 const laneAt = y => { const v = y / innerHeight * H + 28; let b = 0; lanes.forEach((l, i) => { if (abs(l - v) < abs(lanes[b] - v)) b = i }); return b };
 const G = $('game'), press = () => { clicks = min(2, clicks + 1) }; // presses are counted, so even the quickest click fires
-G.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') setTouch(false); else if (!e.buttons) return; if (mode === 'play') P.want = laneAt(e.clientY) });
-G.addEventListener('pointerdown', e => { const m = e.pointerType === 'mouse'; setTouch(!m); if (mode !== 'play' || m && e.button !== 0) return; P.want = laneAt(e.clientY); press(); held = true; if (m) try { G.setPointerCapture(e.pointerId) } catch {} e.preventDefault() });
+G.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { setTouch(false); return } if (e.buttons && mode === 'play') P.want = laneAt(e.clientY) }); // only a finger picks a level; on a computer the arrow keys do
+G.addEventListener('pointerdown', e => { const m = e.pointerType === 'mouse'; setTouch(!m); if (mode !== 'play' || m && e.button !== 0) return; if (!m) P.want = laneAt(e.clientY); press(); held = true; if (m) try { G.setPointerCapture(e.pointerId) } catch {} e.preventDefault() });
 addEventListener('pointerup', () => held = false); addEventListener('pointercancel', () => held = false); G.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  const c = e.code; if (mode === 'talk') { if (['Space', 'Enter', 'KeyQ', 'KeyE', 'ArrowRight'].includes(c) && document.activeElement !== $('skip')) { e.preventDefault(); if (!e.repeat) nextLine() } else if (c === 'Escape') endTalk(); return }
+  const c = e.code; if (mode === 'talk') { if (['Space', 'Enter', 'KeyA', 'KeyD', 'ArrowRight'].includes(c) && document.activeElement !== $('skip')) { e.preventDefault(); if (!e.repeat) nextLine() } else if (c === 'Escape') endTalk(); return }
   if (!$('zoom').hidden) { if (c === 'Escape') unzoom(); return }
   if (mode === 'album') { if (c === 'Escape') title(); return }
+  if (mode === 'ladder') { if (c === 'Escape') lnext(); return }
   if (mode === 'choose' && (c === 'ArrowLeft' || c === 'ArrowRight')) { setSkin((skin + (c === 'ArrowLeft' ? SKINS.length - 1 : 1)) % SKINS.length); return }
   if (c === 'Escape' || c === 'KeyP') { if (!e.repeat) mode === 'choose' ? title() : pause(mode === 'play'); return } if (mode !== 'play' || e.ctrlKey || e.metaKey) return;
-  if (c === 'KeyQ') skill(0); else if (c === 'KeyE') skill(1); else if (c === 'ArrowUp' || c === 'KeyW') P.want = max(0, min(P.want, P.lane) - 1); else if (c === 'ArrowDown' || c === 'KeyS') P.want = min(2, P.lane + 1); else if (c === 'Space') { if (!e.repeat) press(); held = true } else return; e.preventDefault(); setTouch(false);
+  if (c === 'KeyA') { if (!e.repeat) skill(0) } else if (c === 'KeyD') { if (!e.repeat) skill(1) } else if (c === 'ArrowUp') P.want = max(0, min(P.want, P.lane) - 1); else if (c === 'ArrowDown') P.want = min(2, max(P.want, P.lane) + 1); else if (c === 'Space') { if (!e.repeat) press(); held = true } else return; e.preventDefault(); setTouch(false);
 });
 addEventListener('keyup', e => { if (e.code === 'Space') held = false });
 for (const i of [0, 1]) { $('s' + i).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); skill(i) }); $('s' + i).addEventListener('click', e => { if (e.detail === 0) skill(i) }) }
 const tap = (id, f) => $(id).addEventListener('click', () => { Snd.init(); Snd.play('click', .5); f(); $(id).blur() });
 const setSkin = i => { skin = i; store.set('skin', i); Snd.play('click', .5); paintChoose() };
 SKINS.forEach((k, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', k.n); b.innerHTML = '<i></i>'; b.firstChild.style.cssText = `background-image:url(art/face_sh_${k.id}.webp)`; b.onclick = () => { Snd.init(); setSkin(i) }; $('skins').append(b) });
-tap('start', choose); tap('fight', () => begin(selStage, true)); tap('back', title); tap('cards', album); tap('aback', title); tap('tcards', () => setTab('cards')); tap('tsongs', () => setTab('songs')); tap('pnext', prizeDone); tap('zclose', unzoom); $('zoom').addEventListener('click', e => { if (e.target.id === 'zoom') unzoom() }); tap('resume', () => pause(false)); tap('quit', () => { Snd.duck(0); title() }); tap('home', title); tap('bpause', () => pause(true)); tap('bmute', () => Snd.mute(!Snd.muted)); $('skip').addEventListener('click', e => { e.stopPropagation(); endTalk() }); $('talk').addEventListener('click', nextLine);
+tap('start', choose); tap('fight', () => begin(selStage, true)); tap('back', title); tap('cards', album); tap('ranks', () => ladder()); tap('lnext', lnext); $('lform').addEventListener('submit', e => { e.preventDefault(); $('lname').blur() }); $('lname').addEventListener('input', rename); tap('aback', title); tap('tcards', () => setTab('cards')); tap('tsongs', () => setTab('songs')); tap('pnext', prizeDone); tap('zclose', unzoom); $('zoom').addEventListener('click', e => { if (e.target.id === 'zoom') unzoom() }); tap('resume', () => pause(false)); tap('quit', () => { Snd.duck(0); title() }); tap('home', title); tap('bpause', () => pause(true)); tap('bmute', () => Snd.mute(!Snd.muted)); $('skip').addEventListener('click', e => { e.stopPropagation(); endTalk() }); $('talk').addEventListener('click', nextLine);
 tap('bfull', () => { const d = document, r = d.documentElement; try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (r.requestFullscreen || r.webkitRequestFullscreen).call(r)?.catch?.(() => {}) } catch {} });
 if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('bfull').hidden = true;
 addEventListener('blur', () => pause(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true) }); addEventListener('resize', () => { resize(); if (['pause', 'over'].includes(mode)) draw() });

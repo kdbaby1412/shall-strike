@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shall Strike</title>
-<meta name="claude:search" content="Shall Strike is a 2D Japanese anime chibi side-scrolling shooter. Pick one of six Shall outfits, each with two skills on Q and E, move up and down between three levels, click to fire beams, catch helicopter supply drops and beat ten character bosses with manga skill cut-ins and a short funny story. Plays with mouse and keyboard or by tapping on a phone.">
+<meta name="claude:search" content="Shall Strike is a 2D Japanese anime chibi side-scrolling shooter. Pick one of six Shall outfits, each with two skills on A and D, move up and down between three levels with the arrow keys, press Space or click to fire beams, catch helicopter supply drops and beat ten character bosses with manga skill cut-ins and a short funny story. Plays with mouse and keyboard or by tapping on a phone.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
@@ -109,6 +109,11 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
 @keyframes flip{from{transform:rotateY(180deg) scale(.4)}to{transform:none}}
 #album{background:var(--ink);padding:calc(3vh + var(--t)) calc(4vw + var(--r)) calc(5vh + var(--b)) calc(4vw + var(--l))}#album header{display:flex;justify-content:space-between;align-items:center;gap:16px}#album h2{font-size:clamp(28px,5vw,60px);transform:skewX(-8deg);transform-origin:0 100%;text-shadow:.05em .05em 0 var(--red)}#acount{margin-top:10px;font-size:clamp(15px,1.8vw,21px);line-height:1.25}
 .thanks{margin:26px 0 0;font-size:16px;color:#ffffffc9}.thanks b{color:var(--sun)}#zoom .thanks{margin:4px 0 18px}
+#ladder{background:var(--ink);padding:calc(3vh + var(--t)) calc(4vw + var(--r)) calc(5vh + var(--b)) calc(4vw + var(--l))}#ladder header{display:flex;justify-content:space-between;align-items:center;gap:16px}#ladder h2{font-size:clamp(28px,5vw,60px);transform:skewX(-8deg);transform-origin:0 100%;text-shadow:.05em .05em 0 var(--red)}#lstage{margin-top:10px;font-size:clamp(15px,1.8vw,21px);line-height:1.25}
+#lstages:not([hidden]){display:grid;grid-template-columns:repeat(10,1fr);gap:6px;max-width:760px;margin-top:20px}#lstages button{height:46px;padding:0;font:400 17px/1 var(--big);background:#352a52}#lstages button:hover{background:#54467a}#lstages button.on{background:var(--sun);color:var(--ink)}#lstages button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#lform:not([hidden]){display:flex;flex-wrap:wrap;gap:16px 48px;align-items:end;margin-top:18px}#lscore{font-size:clamp(34px,5vw,54px);line-height:1.1;color:var(--sun)}#lbonus{font-size:16px;color:#d9cff0}#lform label{display:grid;gap:6px;font-weight:700}#lname{font-family:inherit;font-weight:700;font-size:20px;color:var(--ink);background:var(--paper);border:0;padding:12px 14px;width:min(260px,78vw);height:50px}#lname:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#lnote{margin:20px 0 10px;font-size:16px;color:#d9cff0}#llist{list-style:none;padding:0;margin:0;display:grid;gap:6px;max-width:760px}#llist li{display:grid;grid-template-columns:46px 48px minmax(0,1fr) auto;align-items:center;gap:12px;background:#2a2050;padding-right:18px;height:50px;font-size:18px;font-weight:700}#llist b{font:400 20px/1 var(--big);text-align:center}#llist i{height:50px;background:#3a2f66 50% 15%/cover}#llist span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#llist em{font:400 19px/1 var(--big);font-variant-numeric:tabular-nums}#llist li:nth-child(1) b{color:var(--sun)}#llist li.me{background:var(--red)}#llist li.me b{color:#fff}#llist li.none{display:block;height:auto;padding:16px 18px;font-weight:500}
+@media(orientation:portrait){#lstages:not([hidden]){grid-template-columns:repeat(5,1fr)}#ladder header .go{padding:12px 18px;font-size:18px;min-height:50px}}
 .rates{margin:14px 0 20px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.rates b{background:var(--rc);color:#17102b;padding:2px 10px}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:22px 18px}
 #zoom:not([hidden]){position:fixed;inset:0;z-index:5;background:#0d0819f2;display:flex;justify-content:center;align-items:center;gap:4vw;padding:calc(16px + var(--t)) 20px calc(16px + var(--b))}#zoom img{max-width:min(66vw,1000px);max-height:92vh;min-width:0;border:6px solid var(--rc);background:#17102b}#zoom>div{max-width:320px;display:grid;gap:12px;justify-items:start}#zoom h2{font-size:clamp(24px,3vw,42px)}#zrar{background:var(--rc);color:#17102b;font:400 17px/1 var(--big);padding:7px 14px}
 @media(orientation:portrait){#zoom:not([hidden]){flex-direction:column;gap:16px}#zoom img{max-width:100%;max-height:66vh}#zoom>div{width:100%;max-width:none}#grid{grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:18px 14px}#album header .go{padding:12px 18px;font-size:18px;min-height:50px}#title .row .go{padding:14px 22px}}
@@ -119,7 +124,7 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
 .only-touch{display:none}.touch .only-touch{display:revert}.touch .only-mouse{display:none}
 @media(max-width:900px) and (orientation:landscape){#choose{grid-template-columns:.8fr 1.2fr}#btitle{display:none}#boss{width:38vw}}
 @media(max-height:460px){#face{width:48px;height:48px}#hearts i{width:20px;height:18px}#score{font-size:17px}#combo{top:calc(70px + var(--t));font-size:20px}#skills button{width:66px;padding-bottom:18px}#skills small{font-size:14px}#boss{grid-template-columns:44px minmax(0,1fr)}#title .txt{width:41vw}#title .lead{max-width:36vw}#bface{width:44px;height:44px}#bname{font-size:16px}.bar{height:17px}#hint{left:calc(14px + var(--l));transform:none}
-#title .lead{margin:8px 0 12px;font-size:16px}.go{min-height:48px;padding:10px 24px;font-size:19px}#info{justify-content:flex-start;gap:7px;padding-top:10px}#info h2{font-size:24px}#cline{font-size:15px}#skins{grid-template-columns:repeat(6,52px)}#stages button{height:34px;font-size:15px}.sk i{width:48px;height:48px}.sk{grid-template-columns:48px 1fr}.sk b{font-size:16px}.sk span{font-size:15px;line-height:1.2}.how{display:none}
+#title .lead{margin:6px 0 8px;font-size:15px}#title .jp{display:none}#title .row{gap:8px 14px}#title .row .go{min-height:44px;padding:8px 18px;font-size:17px}.go{min-height:48px;padding:10px 24px;font-size:19px}#info{justify-content:flex-start;gap:7px;padding-top:10px}#info h2{font-size:24px}#cline{font-size:15px}#skins{grid-template-columns:repeat(6,52px)}#stages button{height:34px;font-size:15px}.sk i{width:48px;height:48px}.sk{grid-template-columns:48px 1fr}.sk b{font-size:16px}.sk span{font-size:15px;line-height:1.2}.how{display:none}
 #talk .f{bottom:calc(112px + var(--b));width:min(28vw,44vh)}#bub{min-height:88px;padding:16px 20px 10px;bottom:calc(10px + var(--b))}#who{font-size:16px;padding:6px 14px;top:-20px}.panel{gap:9px}.panel h2{font-size:40px}#over img{height:26vh}}
 @media(orientation:portrait){#title{background:linear-gradient(165deg,var(--paper) 0 53%,var(--ink) 53% 53.8%,var(--red) 53.8%);align-content:start;padding-top:calc(7vh + var(--t))}#title .dots{mask:linear-gradient(165deg,transparent 54%,#000);-webkit-mask:linear-gradient(165deg,transparent 54%,#000)}#title .txt{width:auto}#title h1{font-size:clamp(56px,19vw,120px)}#title img{height:84vh;right:-8vw;bottom:-39vh}#title .lead{max-width:17em}
 #choose{grid-template-columns:1fr;grid-template-rows:33vh minmax(0,1fr)}#artbox{clip-path:polygon(0 0,100% 0,100% 90%,0 100%)}#art.cutout{inset:2vh 0 0;width:100%;height:200%;object-position:50% 0}#info{justify-content:flex-start;padding:6px calc(18px + var(--r)) calc(14px + var(--b)) calc(18px + var(--l));gap:10px}#skins,#stages,.sk{max-width:none}#stages{gap:4px}#stages button{height:42px;font-size:15px}.how{display:none}#info .row{position:sticky;bottom:0;background:var(--ink);padding:6px 0 4px;margin-top:auto}#info .go{flex:1}#cline{font-size:16px}.sk span{font-size:15px;line-height:1.25}
@@ -141,25 +146,25 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
   </div>
   <div id="boss" hidden><div id="bface"></div><div><p><span id="bname"></span><span id="btitle"></span><span id="bhp"></span></p><div class="bar"><i></i></div></div></div>
   <div id="hint"></div>
-  <div id="skills"><button id="s0" style="--c:#ff3a68"><i></i><kbd>Q</kbd><u><b></b><b></b><b></b></u><small></small></button><button id="s1" style="--c:#35e0a0"><i></i><kbd>E</kbd><u><b></b><b></b><b></b></u><small></small></button></div>
+  <div id="skills"><button id="s0" style="--c:#ff3a68"><i></i><kbd>A</kbd><u><b></b><b></b><b></b></u><small></small></button><button id="s1" style="--c:#35e0a0"><i></i><kbd>D</kbd><u><b></b><b></b><b></b></u><small></small></button></div>
 </div>
 <div id="card" hidden><div><p></p><span class="big"></span></div></div>
 <section class="menu" id="title" hidden>
   <div class="dots"></div><img src="art/full.webp" alt="Shall, smiling, with a cold drink">
   <div class="txt"><p class="jp">シャル・ストライク</p><h1><span>Shall</span><span>Strike</span></h1>
   <p class="lead">It has been midnight for eleven hours. Her drink is late. Someone is going to pay.</p>
-  <div class="row"><button class="go" id="start">Start</button><button class="go alt" id="cards">Achievements</button></div><p id="best"></p></div>
+  <div class="row"><button class="go" id="start">Start</button><button class="go alt" id="ranks">Ladder</button><button class="go alt" id="cards">Achievements</button></div><p id="best"></p></div>
 </section>
 <section class="menu" id="choose" hidden>
   <div id="artbox"><img id="art" alt=""></div>
   <div id="info">
     <div><h2 id="cname"></h2><p id="cline"></p></div>
     <div id="skins" role="group" aria-label="Choose an outfit"></div>
-    <div class="sk" id="skq"><i><kbd>Q</kbd></i><b></b><span></span></div>
-    <div class="sk" id="ske"><i><kbd>E</kbd></i><b></b><span></span></div>
+    <div class="sk" id="skq"><i><kbd>A</kbd></i><b></b><span></span></div>
+    <div class="sk" id="ske"><i><kbd>D</kbd></i><b></b><span></span></div>
     <div><p id="sname"></p><div id="stages" role="group" aria-label="Choose a stage"></div></div>
     <div class="row"><button class="go" id="fight">Go</button><button class="go alt" id="back">Back</button></div>
-    <ul class="how"><li class="only-mouse"><b>Mouse up and down</b> changes level. <b>Click</b> fires a beam.</li><li class="only-touch"><b>Tap a level</b> to jump there and fire.</li></ul>
+    <ul class="how"><li class="only-mouse"><b>↑ ↓</b> changes level. <b>Space</b> or <b>click</b> fires a beam. <b>A</b> and <b>D</b> use skills.</li><li class="only-touch"><b>Tap a level</b> to jump there and fire.</li></ul>
   </div>
 </section>
 <section id="talk" hidden data-w=""><div class="f" id="fl"></div><div class="f" id="fr"></div><div id="bub" aria-live="polite"><p id="who"></p><p id="say"></p></div><button id="skip">Skip</button></section>
@@ -169,11 +174,16 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
 <section class="menu" id="album" hidden><header><div><h2>Achievements</h2><p id="acount" class="big"></p></div><button class="go alt" id="aback">Back</button></header>
   <div class="tabs" role="tablist"><button id="tcards" role="tab">Cards</button><button id="tsongs" role="tab">Soundtrack</button></div>
   <p class="rates" id="rates">Every stage you win gives you one card. <b class="legendary">Legendary 10%</b> <b class="rare">Rare 70%</b> <b class="normal">Normal 100%</b></p><div id="grid"></div><p class="thanks" id="thanks">Images sponsored by <b>Spadaken</b></p><div id="songs" hidden></div></section>
+<section class="menu" id="ladder" hidden><header><div><h2>Ladder</h2><p id="lstage" class="big"></p></div><button class="go" id="lnext">Back</button></header>
+  <div id="lstages" role="group" aria-label="Choose a stage"></div>
+  <form id="lform" hidden><div><p>Stage score</p><p id="lscore" class="big"></p><p id="lbonus"></p></div><label>Your name<input id="lname" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Shall"></label></form>
+  <p id="lnote"></p><ol id="llist"></ol></section>
 <div id="zoom" role="dialog" aria-modal="true" aria-label="Card picture" hidden><img id="zimg" alt=""><div><p id="zrar"></p><h2 id="zname"></h2><p id="zline"></p><p class="thanks">Images sponsored by <b>Spadaken</b></p><button class="go" id="zclose">Close</button></div></div>
 <div id="load"><p>Loading</p><div><i></i></div><button class="go" id="retry" hidden>Try again</button></div>
 <script src="art/meta.js"></script>
 <script src="story.js"></script>
 <script src="cards.js"></script>
+<script src="ladder.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

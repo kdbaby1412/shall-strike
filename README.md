@@ -6,9 +6,9 @@ A 2D anime chibi side-scrolling shooter for the browser: 6 Shalls, 10 stages, 10
 
 | | Computer | Phone |
 |---|---|---|
-| Change lane | move the mouse up or down | tap a lane |
-| Fire a beam | left click | tap |
-| Skills | Q and E | tap the skill icons |
+| Change level | up and down arrows | tap a level |
+| Fire a beam | Space or left click | tap |
+| Skills | A and D | tap the skill icons |
 
 ## Run it
 
@@ -19,6 +19,18 @@ python3 -m http.server
 ```
 
 then open http://localhost:8000
+
+## Ladder
+
+Every stage has its own ranking. Without a server each device keeps its own top 10 (`ladder.js` holds an empty address).
+
+For a world ranking, deploy this folder to Cloudflare: `wrangler.jsonc` and `cloudflare/worker.js` serve the game and store the scores in a D1 database that is made on the first deploy.
+
+```
+npx wrangler deploy
+```
+
+Scores come from the players' own browsers, so they can be faked. To remove one, open the database in the Cloudflare dashboard and run `DELETE FROM scores WHERE stage = 0 AND name = '...'` (stage 1 is 0).
 
 ## Credits
 
