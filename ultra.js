@@ -16,6 +16,7 @@ vec2 d=p-A;float r=length(d)+.001,a=atan(d.y,d.x);vec2 N=vec2(-d.y,d.x)/r;m=text
 float w=sin(r*8.5-t*2.3+sin(a*2.)*1.2)*.62+sin(r*15.-t*3.4+a*3.)*.26+sin(t*.9+a*2.)*.3;uv+=(N*w*.0135+d/r*sin(r*11.-t*2.9)*.003)*m.r*vec2(1.,.667);
 if(kind<.5){float q=smoothstep(.752,.765,v.y)*(1.-smoothstep(.815,.84,v.y))*smoothstep(.3,.4,v.x)*(1.-smoothstep(.82,.9,v.x))*(1.-m.b);uv.x+=q*sin(v.y*420.-t*4.+sin(v.x*20.))*.0035;}
 else if(kind<1.5){float g=smoothstep(.1,.7,m.g)*(1.-smoothstep(.24,.3,v.y));uv+=g*(vec2(n(p*7.+vec2(t*.9,0.)),n(p*7.+vec2(9.,t*.8)))-.5)*vec2(.026,.016)*(1.-smoothstep(.55,.8,v.x)*.65);}
+else if(kind>2.5&&kind<3.5){float g=smoothstep(.1,.6,m.g)*(1.-smoothstep(.27,.31,v.y));uv+=g*(vec2(n(p*8.+vec2(t*.7,t*.9)),n(p*8.+vec2(9.,t*1.2)))-.5)*vec2(.014,.014)*(1.-smoothstep(.75,.78,v.x)*(1.-smoothstep(.87,.9,v.x))*(1.-smoothstep(.09,.11,v.y))*.8);}
 uv=lid(uv,E[0],G[0]);uv=lid(uv,E[1],G[1]);
 vec3 c=mix(texture2D(I,uv).rgb,vec3(.16,.05,.09),lash);m=texture2D(K,uv);float lum=dot(c,vec3(.3,.59,.11)),bg=1.-m.b;
 float e=m.b*bg*4.;c+=aura*e*(.18+.55*n(vec2(a*5.,r*9.-t*1.7)))*.55;
@@ -23,7 +24,14 @@ if(kind<.5){vec2 q=p-vec2(.845,.31);float b=atan(q.y,q.x),l=length(q);float y=po
 else if(kind<1.5){float f=n(p*5.+vec2(t*.8,-t*.3)),b=.5+.5*sin(t*1.5);c+=vec3(.3,.55,1.)*m.g*(.1+.75*f*f+.28*b)*(.35+lum);c+=vec3(.8,.92,1.)*m.g*pow(max(0.,1.-abs(fract(r*.55-t*.22)-.5)*7.),2.)*.5*lum;
 vec2 q=p-vec2(1.02,-.12);float y=atan(q.x,q.y);c+=vec3(1.,.8,.5)*pow(.5+.5*sin(y*22.+t*.3)*sin(y*13.-t*.23),3.)*exp(-length(q)*1.5)*(bg*.8+.06);
 float x=mix(.722,.765,(v.y-.42)/.36),z=smoothstep(.066,.045,abs(v.x-x))*smoothstep(.43,.5,v.y)*smoothstep(.79,.74,v.y),s=fract(t*.19)*2.4-.4;c+=vec3(1.,.95,.8)*z*exp(-pow((v.y-.42-s*.36+(v.x-x)*.35)*24.,2.))*.85;}
-else{vec2 q=p-vec2(.728,.186);float l=length(q),k=.5+.5*sin(l*24.-t*3.4),b=atan(q.x,q.y);c+=c*m.g*(.15+.8*k*k);c+=vec3(1.,.16,.2)*pow(.5+.5*sin(b*15.+t*.3)*sin(b*8.-t*.2),2.5)*exp(-l*1.8)*step(0.,q.y+.2)*(bg*.6+.1);c+=vec3(1.,.5,.2)*m.g*step(.5,v.y)*(.3+.6*n(vec2(t*7.,v.x*30.)));}
+else if(kind<2.5){vec2 q=p-vec2(.728,.186);float l=length(q),k=.5+.5*sin(l*24.-t*3.4),b=atan(q.x,q.y);c+=c*m.g*(.15+.8*k*k);c+=vec3(1.,.16,.2)*pow(.5+.5*sin(b*15.+t*.3)*sin(b*8.-t*.2),2.5)*exp(-l*1.8)*step(0.,q.y+.2)*(bg*.6+.1);c+=vec3(1.,.5,.2)*m.g*step(.5,v.y)*(.3+.6*n(vec2(t*7.,v.x*30.)));}
+else if(kind<3.5){float up=1.-smoothstep(.27,.31,v.y),f=n(p*7.+vec2(t*.5,t*1.5)),k=max(0.,1.-abs(fract(length(p-vec2(.5,.16))*1.5-t*.3)-.5)*5.);
+c+=vec3(1.,.5,.12)*m.g*up*(.05+.8*f*f+.55*k*k)*(.25+lum);c+=vec3(1.,.9,.6)*m.g*up*pow(n(p*34.+vec2(0.,t*3.)),6.)*1.3;c+=c*m.g*(1.-up)*(.22+.2*sin(t*1.8)+.3*n(vec2(t*5.,v.x*9.)));
+vec2 q=p-vec2(.848,.467);float b=atan(q.y,q.x),l=length(q);c+=vec3(1.,.62,.32)*pow(.5+.5*sin(b*13.+t*.3)*sin(b*8.-t*.2),2.5)*exp(-l*3.2)*bg*.8;}
+else{vec2 q=p-vec2(.752,.142);float l=length(q);vec2 u=q/(l+.001);float s=n(u*5.+t*.12)*.6+n(u*13.-t*.2)*.4;c+=vec3(.72,.78,1.)*bg*smoothstep(.113,.122,l)*(pow(s,2.)*2.2*exp(-(l-.117)*13.)+exp(-(l-.117)*55.)*.7);
+float z=t*.35;vec2 w2=q-vec2(cos(z),sin(z))*.117;float o2=dot(w2,w2);c+=vec3(1.,.96,.9)*bg*(exp(-o2*2600.)*1.5+exp(-o2*160.)*.45+exp(-abs(w2.y)*160.)*exp(-abs(w2.x)*13.)*.6);
+c+=vec3(1.,.72,.36)*m.g*step(.25,l)*(c.r>c.b?1.:.35)*(.1+.65*n(vec2(t*6.,floor(v.x*26.))));
+vec2 j=p*46.,i=floor(j),k=fract(j)-.5;float r2=h(i),y=pow(max(0.,sin(t*(1.2+r2*2.)+r2*90.)),6.);k-=(vec2(h(i+3.),h(i+7.))-.5)*.5;c+=vec3(.85,.9,1.)*step(.8,r2)*y*smoothstep(.0,.25,c.b-c.r)*step(.5,v.y)*(exp(-dot(k,k)*90.)+exp(-abs(k.x*k.y)*900.)*exp(-dot(k,k)*16.)*.7)*1.2;}
 float T=smoothstep(.62,.85,lum)*step(.815,v.y)*step(v.y,.975)*step(.18,v.x)*step(v.x,.83);c+=T*exp(-pow((p.x-p.y*.25-fract(t*.17)*2.6+.9)*8.,2.))*vec3(1.,.75,.9)*.9;
 float o=p.x+p.y*.55-tilt.x*.5-tilt.y*.3-fract(t*.085)*3.2+.7;c+=hue(o*1.3+.1)*exp(-o*o*22.)*.16*(.6+lum);
 gl_FragColor=vec4(c,1.);}`;
@@ -31,6 +39,8 @@ gl_FragColor=vec4(c,1.);}`;
   const C = {
     dawn: { kind: 0, A: [490 / 1024, 400 / 1024], aura: [1, .72, .32], eyes: [[504, 262, 23, 21, -.36, -.25], [547, 240, 18, 21, -.42, -.3]] },
     crown: { kind: 1, A: [430 / 1024, 330 / 1024], aura: [.35, .6, 1], eyes: [[493, 274, 30, 22, -.2, -.3]] },
+    phoenix: { kind: 3, A: [520 / 1024, 400 / 1024], aura: [1, .48, .16], eyes: [[469, 414, 45, 20, -.2, -.35], [600, 391, 41, 20, -.2, -.35]] },
+    eclipse: { kind: 4, A: [420 / 1024, 330 / 1024], aura: [.5, .58, 1], eyes: [[494, 337, 45, 24, -.45, -.3], [588, 278, 23, 24, -.5, -.3]] },
     requiem: { kind: 2, A: [330 / 1024, 300 / 1024], aura: [1, .12, .22], eyes: [[416, 344, 46, 24, -.42, -.1], [502, 316, 17, 17, -.2, -.1]] },
   };
   const gc = document.createElement('canvas'), U = {}; let g = null, ok = false, on = false;
@@ -66,7 +76,17 @@ gl_FragColor=vec4(c,1.);}`;
       x.save(); x.translate(X, y); x.rotate(t * (.5 + R(i, 5)) + i); x.scale(1, .25 + .75 * Math.abs(cos(t * (1.1 + R(i, 6)) + i))); x.globalAlpha = Math.min(1, u * 8, (1 - u) * 8) * (near ? .62 : .95); if (near) x.filter = `blur(${w * .006}px)`; x.fillStyle = cos(t * 1.4 + i) > 0 ? col[0] : col[1]; f(x, s); x.restore() }
   }
   function rising(x, w, t, n, x0, x1, y0, y1, col, sz, k) { x.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { const T = 3 + R(i, k) * 4, u = (t / T + R(i, k + 1)) % 1, X = x0 + (x1 - x0) * R(i, k + 2) + sin(t * 1.3 + i * 2) * .03, Y = y0 + (y1 - y0) * u; spark(x, X * w, Y * w, w * sz * (.4 + R(i, k + 3)) * (1 - u * .5), col, sin(u * PI) * (.65 + .35 * sin(t * 9 + i * 5))) } x.globalCompositeOperation = 'source-over' }
+  const feather = (x, s) => { x.beginPath(); x.moveTo(0, -s * 1.7); x.bezierCurveTo(s * .75, -s * .9, s * .6, s * .7, 0, s * 1.3); x.bezierCurveTo(-s * .6, s * .7, -s * .75, -s * .9, 0, -s * 1.7); x.fill(); x.fillStyle = '#fff3c4'; x.fillRect(-s * .06, -s * 1.2, s * .12, s * 3.1) };
+  const fly = (x, s, f, a = 1) => { // a glowing butterfly; f: how open the wings are
+    for (const d of [1, -1]) { x.save(); x.scale(d * (.42 + .58 * f), 1); const q = x.createRadialGradient(0, 0, 0, s * .4, -s * .3, s * 1.5); q.addColorStop(0, `rgba(240,250,255,${a})`); q.addColorStop(.5, `rgba(120,175,255,${a})`); q.addColorStop(1, `rgba(40,50,150,${a})`); x.fillStyle = q; x.strokeStyle = `rgba(20,18,60,${a})`; x.lineWidth = s * .09; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(s * .3, -s * 1.2, s * 1.4, -s * 1.4, s * 1.35, -s * .7); x.bezierCurveTo(s * 1.3, -s * .2, s * .6, 0, 0, s * .1); x.bezierCurveTo(s * .7, s * .1, s * 1, s * .5, s * .75, s * .85); x.bezierCurveTo(s * .5, s * 1.1, s * .1, s * .6, 0, s * .1); x.fill(); x.stroke(); x.restore() } x.fillStyle = `rgba(24,18,60,${a})`; x.beginPath(); x.ellipse(0, 0, s * .08, s * .5, 0, 0, 7); x.fill() };
   const FX = {
+    phoenix(x, w, t) { rising(x, w, t, 46, -.08, 1.08, 1.55, -.05, '255,150,50', .017, 80);
+      const P = u => [(.5 + cos(u) * .68) * w, (.78 + sin(u) * .5 + sin(u * 2) * .12) * w], u = t * .75, a = sin(u) > -.2 ? 1 : .75; x.globalCompositeOperation = 'lighter'; // a small fire bird circles the card with a tail of flame
+      for (let j = 34; j >= 0; j--) { const [X, Y] = P(u - j * .034); spark(x, X + sin(j * 1.3 + t * 7) * w * .006 * j * .12, Y + cos(j * 1.7 + t * 6) * w * .006 * j * .1, w * (.05 - j * .0011), j < 9 ? '255,190,80' : j < 20 ? '255,120,40' : '230,40,40', a * (.6 - j * .016)) }
+      const [X, Y] = P(u), [X2, Y2] = P(u + .03), s = w * .036, fl = sin(t * 11) * .75; x.save(); x.translate(X, Y); x.rotate(Math.atan2(Y2 - Y, X2 - X)); x.globalAlpha = a; x.shadowColor = '#ff7a1e'; x.shadowBlur = s * .9; const wg = x.createRadialGradient(0, 0, 0, 0, 0, s * 2.3); wg.addColorStop(0, '#fffbe0'); wg.addColorStop(.35, '#ffc83c'); wg.addColorStop(.75, '#ff6a1a'); wg.addColorStop(1, '#d6200e'); x.globalCompositeOperation = 'source-over'; x.fillStyle = wg; for (const d of [1, -1]) { x.beginPath(); x.moveTo(s * .5, 0); x.quadraticCurveTo(s * .2, d * s * (1.1 + fl * .4), -s * .9, d * s * (1.9 + fl * .5)); x.quadraticCurveTo(-s * .5, d * s * .8, -s * .7, 0); x.fill() } x.beginPath(); x.ellipse(s * .1, 0, s * .95, s * .27, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(s * .9, -s * .2); x.lineTo(s * 1.6, 0); x.lineTo(s * .9, s * .2); x.fill(); x.restore(); x.globalCompositeOperation = 'source-over';
+      falling(x, w, t, 18, [[feather, '#ff9a2e', '#e0401c'], [petal, '#ff5a3c', '#a5121f'], [petal, '#ffcf6a', '#f07a22']], .013) },
+    eclipse(x, w, t) { rising(x, w, t, 40, -.06, 1.06, 1.55, .05, '165,190,255', .013, 110); falling(x, w, t, 14, [[petal, '#a9b4ff', '#6a6fdc'], [petal, '#dfe4ff', '#8f9af0']], .012);
+      for (let i = 0; i < 7; i++) { const v = .32 + R(i, 7) * .2, a = t * v + i * 2.4, X = (.5 + cos(a) * (.5 + R(i, 8) * .16)) * w, Y = (.75 + sin(a * 1.3 + i) * .6 + sin(t * 3 + i) * .02) * w, s = w * (.028 + R(i, 9) * .024) * (1 + .25 * sin(a)); spark(x, X, Y, s * 2.6, '110,150,255', .28); x.save(); x.translate(X, Y); x.rotate(sin(a * 2) * .4 + (sin(a) > 0 ? -.35 : .35)); fly(x, s, .5 + .5 * sin(t * (8 + i) + i), .96); x.restore() } },
     dawn(x, w, t) { rising(x, w, t, 34, -.06, 1.06, 1.5, .1, '255,205,96', .016, 20);
       x.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const a = t * .55 + i * PI / 2, X = (.48 + cos(a) * .6) * w, Y = (.62 + sin(a) * .16 + sin(t * 1.7 + i) * .03) * w, b = sin(a) > -.35 ? 1 : .3; for (let j = 7; j >= 0; j--) spark(x, X - cos(a + PI / 2) * j * w * .012 + sin(t * 8 + j) * w * .002, Y - j * w * .013, w * (.045 - j * .0045), j < 3 ? '255,170,60' : '255,70,40', b * (.75 - j * .08)) } x.globalCompositeOperation = 'source-over'; // fox fire
       falling(x, w, t, 24, [[petal, '#ffc4dc', '#ff8fbd'], [petal, '#ffe3ee', '#ffb0cf'], [maple, '#ff4a34', '#c81e22']], .014) },
