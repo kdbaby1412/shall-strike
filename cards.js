@@ -43,6 +43,10 @@ const CARDS = [
   { id: 'encore', r: 'normal', n: "Starfall Encore", line: "She only knows one song. They want it again.", by: 'OtakuAI Studio' },
   { id: 'heist', r: 'normal', n: "Midnight Heist", line: "She will give it back. After the photo.", by: 'OtakuAI Studio' },
   { id: 'winter', r: 'normal', n: "Winter Familiar", line: "Missed the train on purpose.", by: 'OtakuAI Studio' },
+  // wk: only from the weekly boss of that name, and only in his week. They have their own place, the Special Collection
+  { id: 'maestro', r: 'ultra', wk: 'aday', n: "Maestro of Midnight", line: "He heard you open this. Please close it softly.", by: 'OtakuAI Studio' },
+  { id: 'overture', r: 'legendary', wk: 'aday', n: "Moonlit Overture", line: "One raised hand, and the whole castle goes quiet.", by: 'OtakuAI Studio' },
+  { id: 'nocturne', r: 'legendary', wk: 'aday', n: "Nocturne in Gold", line: "He says he was only tuning it. For six hours.", by: 'OtakuAI Studio' },
 ];
 
 // The soundtrack, one song per boss in stage order: audio/boss1.mp3 to boss10.mp3. Beating the boss unlocks it.

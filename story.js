@@ -62,3 +62,14 @@ window.BOSSES = {
     pre: [['b', 'You came all this way for a drink.'], ['s', 'It’s a good drink.', 1], ['b', 'At sunrise everyone leaves. New jobs. New cities. Ten more years. So I stopped the clock while you were all still here.'], ['s', 'Everyone is here. Nobody is talking to you.', 1], ['b', '...'], ['s', 'Fight me. After that, we talk.', 3]],
     post: [['b', 'I can’t stop the morning, can I?'], ['s', 'No. But we don’t have to wait ten years. Breakfast. Eight o’clock. I’ll save you a seat.', 1], ['b', 'What if you forget?'], ['s', 'Then come and yell at me. That’s what friends are for.', 7]] },
 };
+// The weekly bosses, the newest first. film: the intro, card: chance in % that a win brings the boss's own card, hp / midhp: health of the boss and of the middle boss, tune: how hard it is (fit: damage of each outfit in this stage only, so that all six have a fair chance on the ladder)
+window.WEEKS = [
+  { id: 'aday', name: 'AdayASMR', jp: '今週の強敵', en: 'Midnight Studio', boss: 'aday', mid: 'piano', song: 'music2', midsong: 'music3', film: 'art/weekly/aday.mp4', drop: { legendary: 25, ultra: 5 }, ends: '2027-01-04T17:06:00Z', hp: 1745, midhp: 560,
+    tune: { ease: .6, shot: 1.44, fly: 1.05, hp: 1, foes: 1.1, rage: .5, heli: 1, inv: 1.25, fit: [1.42, .87, .96, 1.06, .87, 1.25] } },
+];
+Object.assign(window.BOSSES, {
+  piano: { n: 'Fortissimo', t: 'The Haunted Grand Piano', c: '190,110,255', pre: [], post: [] },
+  aday: { n: 'AdayASMR', t: 'The Midnight Conductor', c: '255,206,96', // last number: which of his faces, 0 smile, 1 shocked, 2 asleep, 3 worried, 4 nosebleed, 5 thinking, 6 laughing
+    pre: [['b', 'Shh. It is three in the morning. This is a recording.'], ['s', 'You sent a piano to kill me.', 3], ['b', 'And you broke it out of tune. I liked that. Can you do it again?', 5], ['s', 'I can do it louder.', 7], ['b', 'Four movements. Try to keep up.', 0]],
+    post: [['b', 'Eleven wrong notes. The whole studio is on the floor.', 1], ['s', 'Was the recording on?', 5], ['b', '...It is the best thing I ever made.', 6], ['s', 'You should sleep.', 1], ['b', 'Zzz.', 2]] },
+});
