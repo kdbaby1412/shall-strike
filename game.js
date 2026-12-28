@@ -95,8 +95,8 @@ const GY = 25; // height above the ground at which every shot travels, whatever 
 // how each outfit gets around: a broom, wings, a board, a rolling barrel, plain levitation or her own feet
 const lift = () => { const v = SKINS[skin].mv; return v === 'broom' ? 4 + sin(T * 3) * 2 : v === 'fly' ? 6 + sin(T * 9.4) * 2 : v === 'board' ? 4 + sin(T * 4) * .9 : v === 'float' ? 6 + sin(T * 2.2) * 2.4 : v === 'barrel' ? 18 : 0 };
 const tipX = () => PX + SKINS[skin].mz[0] * SK, tipY = () => P.y - lift() - SKINS[skin].mz[1] * SK, SK = .92;
-const GRIT = [.8, .84, .66, .74, 1, 1.08, 1.06], grit = () => GRIT[stage] || 1; // time between a boss's attacks: lower is harder
-const hard = () => phase === 'run' ? .45 + stage * .075 : .85 + stage * .04; // bosses are hard from the very first one
+const GRIT = [.8, .84, .66, .74, 1, 1.08, 1.06], EASE = 1.12, grit = () => (GRIT[stage] || 1) * EASE; // time between a boss's attacks: lower is harder
+const hard = () => phase === 'run' ? .4 + stage * .07 : .85 + stage * .04; // bosses are hard from the very first one
 
 // ---------- level ----------
 const solidAt = (l, wx) => l === 2 || segs.some(s => s.l === l && wx >= s.a && wx <= s.b);
@@ -146,7 +146,7 @@ const WAVES = {
   mix() { spawn('skel', lane()); spawn('bat', rnd(3) | 0, 50); if (stage) spawn('pump', lane(110), 110); if (stage > 6) spawn('book', lane(180), 180) },
 };
 const BAG = [['skels', 5, 0, 0], ['bats', 4, 0, 5], ['book', 3, 0, 12], ['broom', 3, 0, 18], ['mix', 3, 0, 24], ['pumps', 4, 1, 0], ['ghost', 3, 1, 8], ['wolves', 3, 2, 6], ['armor', 3, 2, 12], ['tank', 2, 3, 16]];
-const len = () => 38 + stage * 2.4, rate = () => 2 - stage * .045, bv = () => pace * (.98 + .34 * hard()) * (boss ? 1.16 : 1);
+const len = () => 38 + stage * 2.4, rate = () => 2 - stage * .045, bv = () => pace * (.98 + .34 * hard()) * (boss ? 1.08 : .95);
 function shootAt(x, y, v, o = {}) { eb.push({ x, y, vx: -v * bv(), vy: 0, r: 4, t: 0, c: RED, y0: y, ...o }); Snd.play('eshoot', .16) }
 function aimed(x, y, v, off = 0, o) { const a = atan2(P.y - 24 - y, PX - x) + off; shootAt(x, y, 0, { vx: cos(a) * v * bv(), vy: sin(a) * v * bv(), ...o }) }
 const SPEED = 118;
@@ -284,7 +284,7 @@ const bonk = (e, l, d) => tel.push({ y: l, t: 0, d, kind: 'hammer', c: YE, go: (
 const axe = (e, l) => line(l, e, .5, () => eb.push({ x: e.x - 40, y: lanes[l] - 28, vx: -330 * bv(), vy: 0, r: 11, t: 0, g: 'axe', c: bc(e), solid: 1, back: 1, l, y0: 0 }));
 function dive(e, l) { e.dv = { l, t: 0 }; tel.push({ y: l, t: 0, d: 1.35, kind: 'warn', c: RED }); Snd.play('warn', .4) }
 
-const HP = [1260, 1290, 1310, 1340, 1400, 1480, 1540, 1400, 1500, 1650];
+const HP = [1170, 1200, 1220, 1250, 1300, 1380, 1430, 1300, 1400, 1530];
 const homeX = () => W - (W < 340 ? 48 : 92);
 const fury3 = e => e.hp < e.mh * .25; // the last quarter: no more waiting between attacks
 function bossStep(e, dt) {
@@ -342,7 +342,7 @@ function hurtMe(w) {
   if (P.ev > 0) return false;
   if (P.inv > 0 || B.slow > 0 || B.scales > 0 || P.dead || phase === 'clear' || mode !== 'play') return false;
   if (P.shield) { P.shield = 0; P.inv = 1; burst(PX, P.y - 26, 20, CY, 150); say(PX + 20, P.y - 76, 'Blocked', '#bfe6ff', 16); Snd.play('hurt', .4, 1.5); return true }
-  why[w] = (why[w] || 0) + 1; P.hp--; P.inv = 1.6; P.ow = .35; if (P.gun > 3) P.gun--; combo = 0; kick(8); flash = calm ? 0 : .3; stop = .1; Snd.play('hurt', .7); burst(PX, P.y - 25, 14, PK, 130);
+  why[w] = (why[w] || 0) + 1; P.hp--; P.inv = 1.9; P.ow = .35; if (P.gun > 3) P.gun--; combo = 0; kick(8); flash = calm ? 0 : .3; stop = .1; Snd.play('hurt', .7); burst(PX, P.y - 25, 14, PK, 130);
   if (P.hp <= 0) { P.dead = .01; boom(PX, P.y - 25, 1.2, 'pop'); Snd.play('bigboom', .8); Snd.music(null) }
   return true;
 }
