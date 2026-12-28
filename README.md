@@ -6,7 +6,7 @@ A 2D anime chibi side-scrolling shooter for the browser: 6 Shalls, 10 stages, 10
 
 | | Computer | Phone |
 |---|---|---|
-| Change level | up and down arrows | tap a level |
+| Jump and dodge (change level) | up and down arrows | tap a level |
 | Fire a beam | Space or left click | tap |
 | Skills | A and D | tap the skill icons |
 
