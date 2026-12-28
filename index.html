@@ -171,6 +171,17 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
 #u3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;animation:u3 .4s}@keyframes u3{from{opacity:0}}.won #u3d{animation:none}.in3d #ucard{visibility:hidden}.in3d #zlive{cursor:pointer}#zinfo .row{gap:10px;flex-wrap:nowrap}#zinfo .go{white-space:nowrap}.in3d #zinfo .row{width:100%}.in3d #zinfo .go{flex:1 1 auto;width:auto;min-width:0;padding-left:12px;padding-right:12px;font-size:18px}#zplay:disabled{opacity:.45;cursor:default}.in3d #zinfo{text-shadow:0 2px 8px #000}.in3d #zinfo .go,.in3d #zrar{text-shadow:none}
 .dz{display:flex;gap:10px;align-items:center}.dz svg{flex:none}
 #skills{transition:opacity .15s}#skills.thin{opacity:.42}
+/* news: a small tab on the bottom edge of the home screen, and the sheet it opens */
+#nopen{position:absolute;bottom:0;right:calc(5vw + var(--r));min-height:44px;padding:9px 24px calc(7px + var(--b));font:400 17px/1.2 var(--big);background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-bottom:0;border-radius:12px 12px 0 0;z-index:2;cursor:pointer}#nopen:focus-visible{outline-offset:-7px;outline-color:var(--red)}
+@media(hover:hover){#nopen:hover{background:#fff}}
+#news{margin:auto auto 0;width:min(620px,100vw);max-width:none;max-height:92vh;overflow:auto;padding:26px 30px calc(28px + var(--b));background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-bottom:0;border-radius:18px 18px 0 0;font-size:19px;line-height:1.55}
+#news::backdrop{background:rgba(23,16,43,.66)}#news[open]{animation:nup .28s cubic-bezier(.2,.9,.3,1)}@keyframes nup{from{transform:translateY(60px);opacity:0}}
+#news h2{font:400 30px/1.1 var(--big);color:var(--red);margin:0 0 14px}#news p{margin:0}#news .free{margin-top:3.1em}#news a{color:var(--red);font-weight:900;white-space:nowrap}#news a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#nclose{position:absolute;top:14px;right:14px;width:46px;height:46px;font-size:21px;line-height:1;background:none;color:var(--ink);border:0;cursor:pointer}#nclose:focus-visible{outline-color:var(--red);outline-offset:-4px}
+@media(orientation:portrait){#nopen{right:auto;left:14px}#title #legal{left:128px;right:10px;font-size:12px;text-align:right}}
+@media(orientation:landscape) and (max-height:460px){#nopen{right:auto;left:calc(4vw + var(--l));min-height:34px;padding:5px 20px calc(4px + var(--b));font-size:15px}#news{font-size:16px;padding:16px 22px 18px}#news h2{font-size:23px;margin-bottom:8px}#news .free{margin-top:2.2em}}
+@media(orientation:landscape) and (max-height:340px){#nopen{left:auto;right:calc(12px + var(--r))}#title #legal{right:calc(122px + var(--r))}}
+@media(prefers-reduced-motion:reduce){#news[open]{animation:none}}
 </style>
 </head>
 <body>
@@ -195,7 +206,11 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
   <p class="lead">It has been midnight for eleven hours. Her drink is late. Someone is going to pay.</p>
   <div class="row"><button class="go" id="start">Story Mode</button><button class="go alt" id="gopen">Guide</button><button class="go alt" id="ranks">Ladder</button><button class="go alt" id="cards">Achievements</button></div><p id="best"></p></div>
   <p id="legal">© 2026 OtakuAI Studio. All rights reserved.</p>
+  <button id="nopen" aria-haspopup="dialog">News</button>
 </section>
+<dialog id="news" aria-labelledby="nhead"><button id="nclose" aria-label="Close">✕</button><h2 id="nhead">News</h2>
+  <p>Welcome to Shall Strike 1.1! I hope you enjoy the game. The game will be updated weekly as we go for more content, but feel free to try and collect all the cards first.</p>
+  <p class="free">The game is always <b>FREE TO PLAY</b>, but you can always buy me a coffee on <a href="https://ko-fi.com/otakuai2345" target="_blank" rel="noopener">Ko-fi.com/otakuai2345</a></p></dialog>
 <section class="menu" id="choose" hidden>
   <div id="artbox"><img id="art" alt=""></div>
   <div id="info">
