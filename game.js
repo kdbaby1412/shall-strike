@@ -453,12 +453,12 @@ function show() {
 }
 
 // ---------- cards: win a stage, get one ----------
-const RATE = { legendary: 10, rare: 70, normal: 100 }, RN = { legendary: 'Legendary', rare: 'Rare', normal: 'Normal' }, STAR = { legendary: 3, rare: 2, normal: 1 };
+const RATE = { legendary: 10, ultra: 30, rare: 70, normal: 100 }, GRADES = Object.keys(RATE), RN = { legendary: 'Legendary', ultra: 'Ultra', rare: 'Rare', normal: 'Normal' }, STAR = { legendary: 4, ultra: 3, rare: 2, normal: 1 };
 for (const c of CARDS) if (!RATE[c.r]) { let h = 7; for (const x of c.id) h = (h * 33 + x.charCodeAt(0)) % 9973; c.r = h % 10 < 1 ? 'legendary' : h % 10 < 5 ? 'rare' : 'normal' }
 const mine = () => store.get('cards', {});
-function rollCard(rnd1 = Math.random) {                                   // legendary is tried first (10%), then rare (70%), and normal always lands
-  const own = mine(); let r = rnd1() * 100 < RATE.legendary ? 'legendary' : rnd1() * 100 < RATE.rare ? 'rare' : 'normal', of = t => CARDS.filter(c => c.r === t), fresh = of(r).filter(c => !own[c.id]);
-  if (!fresh.length && r !== 'normal') for (const t of r === 'legendary' ? ['rare', 'normal'] : ['normal']) { const f = of(t).filter(c => !own[c.id]); if (f.length) { fresh = f; break } }
+function rollCard(rnd1 = Math.random) {                                   // legendary is tried first (10%), then ultra (30%), then rare (70%), and normal always lands
+  const own = mine(); let r = GRADES.find(g => rnd1() * 100 < RATE[g]) || 'normal', of = t => CARDS.filter(c => c.r === t), fresh = of(r).filter(c => !own[c.id]);
+  if (!fresh.length && r !== 'normal') for (const t of GRADES.slice(GRADES.indexOf(r) + 1)) { const f = of(t).filter(c => !own[c.id]); if (f.length) { fresh = f; break } }
   const set = fresh.length ? fresh : of(r).length ? of(r) : CARDS, c = set[floor(rnd1() * set.length)], isNew = !own[c.id]; own[c.id] = (own[c.id] || 0) + 1; store.set('cards', own); return { c, isNew };
 }
 function cardEl(c, n) {
@@ -471,7 +471,7 @@ function prize(done) {
   const songs = store.get('songs', {}), nu = !songs[stage]; songs[stage] = 1; store.set('songs', songs); $('psong').hidden = !nu; $('psong').querySelector('b').textContent = SONGS[stage];
   const { c, isNew } = rollCard(), box = $('pcard'); prizeGo = done; prizeT = performance.now(); mode = 'prize'; box.innerHTML = ''; const el = cardEl(c, 1); el.onclick = () => zoom(c); box.append(el); box.className = 'flip';
   $('prize').dataset.r = c.r; $('ptitle').textContent = isNew ? 'New card!' : 'You got it again'; $('pline').textContent = c.line; $('pcount').textContent = `${Object.keys(mine()).filter(k => CARDS.some(x => x.id === k)).length} of ${CARDS.length} cards found`;
-  show(); Snd.play('power', .7, c.r === 'legendary' ? .8 : 1); if (c.r === 'legendary') setTimeout(() => mode === 'prize' && Snd.play('power', .8, 1.5), 350);
+  show(); Snd.play('power', .7, c.r === 'legendary' ? .8 : c.r === 'ultra' ? .9 : 1); if (c.r === 'legendary') setTimeout(() => mode === 'prize' && Snd.play('power', .8, 1.5), 350);
 }
 function prizeDone() { if (mode !== 'prize' || performance.now() - prizeT < 600) return; const d = prizeGo; prizeGo = null; $('pcard').innerHTML = ''; d?.() }
 function album() {
@@ -540,7 +540,7 @@ function lnext() {
   if (WORLD) { const q = store.get('unsent', {}); if (!(q[lad.s]?.s >= e.s)) { q[lad.s] = { n: e.n, s: e.s, k: e.k }; store.set('unsent', q) } send() } go?.();
 }
 let zoomFrom = null;
-function zoom(c) { zoomFrom = document.activeElement; const z = $('zoom'); z.dataset.r = c.r; $('zimg').src = `art/cards/${c.id}.webp`; $('zimg').alt = c.n; $('zname').textContent = c.n; $('zline').textContent = c.line; $('zrar').innerHTML = `<i>${'★'.repeat(STAR[c.r])}</i>${RN[c.r]}`; z.hidden = false; Snd.play('click', .5); $('zclose').focus({ preventScroll: true }) }
+function zoom(c) { zoomFrom = document.activeElement; const z = $('zoom'); z.dataset.r = c.r; $('zimg').src = `art/cards/${c.id}.webp`; $('zimg').alt = c.n; $('zname').textContent = c.n; $('zline').textContent = c.line; $('zby').innerHTML = c.by ? `Image by <b>${c.by}</b>` : 'Images sponsored by <b>Spadaken</b>'; $('zrar').innerHTML = `<i>${'★'.repeat(STAR[c.r])}</i>${RN[c.r]}`; z.hidden = false; Snd.play('click', .5); $('zclose').focus({ preventScroll: true }) }
 function unzoom() { $('zoom').hidden = true; $('zimg').removeAttribute('src'); zoomFrom?.isConnected && zoomFrom.focus({ preventScroll: true }) }
 
 function pause(on) { if (on && mode === 'play') { mode = 'pause'; Snd.duck(1); show(); $('resume').focus({ preventScroll: true }) } else if (!on && mode === 'pause') { mode = 'play'; Snd.duck(0); show() } }
@@ -574,16 +574,17 @@ function director(dt) {
   else if (phase === 'clear' && (endT -= dt) < 0) { const k = STAGES[stage].boss, s = score, gun = P.gun; talk(BOSSES[k].post, k, () => { store.set('stage', max(store.get('stage', 0), min(9, stage + 1))); prize(() => ladderWin(() => { if (stage < 9) { begin(stage + 1).then(() => { score = base = s; P.gun = gun }) } else talk(STORY.end, null, () => { load('sit.webp').catch(() => {}); over(true) }) })) }) }
 }
 
+let cutEnd = -9; // when the last skill picture ended: one that follows right after it is half as long
 function step(dt0) {
   T += dt0; for (const h of ghosts) h.t += dt0; ghosts = ghosts.filter(h => h.t < GL);
   if ((cardT -= dt0) < 0 && !$('card').hidden) $('card').hidden = true;
-  if (cut) { cut.t += dt0; if (cut.t > (cut.me ? .75 : 1.25)) { const c = cut; cut = null; c.go() } return }
+  if (cut) { cut.d = cut.d || (cut.me ? .75 : 1.25) * (T - cutEnd < 1.2 ? .5 : 1); cut.t += dt0; if (cut.t > cut.d) { const c = cut; cut = null; cutEnd = T; c.go() } return }
   shake = max(0, shake - dt0 * 26); flash = max(0, flash - dt0 * 1.6); if (stop > 0) { stop -= dt0; return }
   const dt = dt0 * (B.slow > 0 ? .32 : 1) * (P.dead ? .4 : 1), fz = B.freeze > 0 ? 0 : dt;
   if (phase === 'boss') { fightT += dt0; if (fightT > 180) { top3 = top3 || score; score = min(score, top3) } } // no more points after three minutes, so nobody climbs the ladder by stalling
   if (mode === 'play') { for (const i of [0, 1]) if (ch[i] < 1 && (cds[i] -= dt0) <= 0) { ch[i] = 1; cds[i] = 0; Snd.play('click', .3, 1.5) } if ((comboT -= dt) < 0) combo = 0 }
   cam += SPEED * dt * roll; build(); director(dt); if (mode !== 'play') return; meStep(dt0); powers(dt0);
-  for (const e of [...foes]) { if (e.boss && phase !== 'boss' && phase !== 'clear') { e.f += dt * 10; continue } if (fz || e.dying) foeStep(e, fz || dt); else e.hit -= dt; if (!e.gone && !e.dying && P.ev <= 0) { if (abs(e.x - PX) < e.w / 2 && abs(mid(e) - (P.y - 26)) < e.h / 2 + 2 && (!e.boss || e.dv)) { if (e.k === 'bomb') { e.gone = 1; boom(e.x, e.y - 14, 1.6); Snd.play('bigboom', .6); hurtMe('bomb') } else { hurtMe('touch ' + e.k); if (!e.boss && e.mh < 14) hurtFoe(e, 99) } } } }
+  for (const e of [...foes]) { if (e.boss && phase !== 'boss' && phase !== 'clear') { e.f += dt * 10; continue } if (fz || e.dying || e.dv && e.dv.t >= 1.35) foeStep(e, fz || dt); else e.hit -= dt; if (!e.gone && !e.dying && P.ev <= 0) { if (abs(e.x - PX) < e.w / 2 && abs(mid(e) - (P.y - 26)) < e.h / 2 + 2 && (!e.boss || e.dv)) { if (e.k === 'bomb') { e.gone = 1; boom(e.x, e.y - 14, 1.6); Snd.play('bigboom', .6); hurtMe('bomb') } else { hurtMe('touch ' + e.k); if (!e.boss && e.mh < 14) hurtFoe(e, 99) } } } }
   foes = foes.filter(e => !e.gone && (e.boss || e.x > -90));
   for (const t of [...tel]) { if (t.from && t.from.dying) { t.x = 1; continue } t.t += fz; if (t.t >= 0 && !t.s) { t.s = 1; if (EARLY[t.kind]) t.d += .12; if (t.kind === 'warn') Snd.play('warn', .3) } if ((t.kind === 'laser' || t.kind === 'cloud' && t.t > .25) && t.t < t.d - .05 && abs(P.y - lanes[t.y]) < 20) hurtMe(t.kind); if (t.t > t.d) { t.x = 1; t.go?.() } } tel = tel.filter(t => !t.x);
   const bd = max(dt, dt0 * .8);
@@ -830,7 +831,7 @@ function bigBeam() {
 }
 // manga panel: slanted frame, screen tone, speed lines, the face from the character sheet and the skill name
 function cutIn() {
-  const t = cut.t, D = cut.me ? .75 : 1.25, me = cut.me, id = me ? 'sh_' + SKINS[skin].id : cut.who, c = me ? SKINS[skin].c : BOSSES[cut.who].c, im = IMG['face_' + id + '.webp'], q = 1 - (1 - min(1, t / .16)) ** 3, o = max(0, (t - D + .14) / .14), tall = W < 340, h = tall ? 170 : 158, sgn = me ? -1 : 1, mid = tall ? H * .42 : H * .47, sl = 26;
+  const t = cut.t, D = cut.d || (cut.me ? .75 : 1.25), me = cut.me, id = me ? 'sh_' + SKINS[skin].id : cut.who, c = me ? SKINS[skin].c : BOSSES[cut.who].c, im = IMG['face_' + id + '.webp'], q = 1 - (1 - min(1, t / .16)) ** 3, o = max(0, (t - D + .14) / .14), tall = W < 340, h = tall ? 170 : 158, sgn = me ? -1 : 1, mid = tall ? H * .42 : H * .47, sl = 26;
   g.fillStyle = `rgba(10,6,24,${.62 * (q - o)})`; g.fillRect(-20, -20, W + 40, H + 40); g.save(); g.translate(W / 2 + sgn * (1 - q) * W * 1.1 - sgn * o * W * 1.2, mid); g.rotate(-.045 * sgn);
   const box = (m) => { g.beginPath(); g.moveTo(-W * .62, -h / 2 - m + sl * .4); g.lineTo(W * .62, -h / 2 - m - sl * .4); g.lineTo(W * .62, h / 2 + m - sl * .4); g.lineTo(-W * .62, h / 2 + m + sl * .4); g.closePath() };
   g.fillStyle = INK; box(9); g.fill(); g.fillStyle = '#fff'; box(5.5); g.fill(); box(0); g.fillStyle = '#fff'; g.fill(); g.save(); g.clip();

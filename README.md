@@ -36,4 +36,4 @@ Scores come from the players' own browsers, so they can be faked. To remove one,
 
 ## Credits
 
-Images sponsored by Spadaken.
+Images sponsored by Spadaken. Shäll cards by OtakuAI Studio.
