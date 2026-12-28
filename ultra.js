@@ -104,16 +104,33 @@ gl_FragColor=vec4(c,1.);}`;
   const $ = i => document.getElementById(i), small = []; let big = null, t = 2, last = 0, turn = 0, tx = 0, ty = 0, held = false, x = 0, y = 0, q = 1, slow = 0;
   const has = id => !!C[id];
   function size() { const w = $('ucard').offsetWidth; if (!w) return; const d = Math.min(devicePixelRatio || 1, 2) * q, p = $('upic'), o = $('uover'), e = Math.min(d, 1.5); p.width = Math.min(800, Math.round(w * d)); p.height = Math.round(p.width * 1.5); o.width = Math.round(w * 1.32 * e); o.height = Math.round(w * 1.82 * e) }
-  function open(id, won) { big = id; held = false; $('zlive').hidden = false; $('zoom').style.setProperty('--g', `rgb(${C[id].aura.map(v => Math.round(v * 255))})`); size(); const z = $('zoom'); z.classList.remove('won'); if (won) { void z.offsetWidth; z.classList.add('won') } }
-  function close() { big = null; $('zlive').hidden = true; $('zoom').classList.remove('won') }
+  // the big card in 3D (scene.js). While it loads, or where it cannot run, the flat living card above is shown
+  let no3 = false, on3 = false, s3 = -1, wait3 = 0, wake = null, down = [0, 0];
+  const prep = async id => { if (no3 || typeof SCENE === 'undefined' || SCENE.lost) throw 0; SCENE.path = 'art/ultra3d/'; if (!await (wake ||= SCENE.start($('u3d')))) { no3 = true; throw 0 } await SCENE.load(id); if (big && big !== id) { SCENE.drop(id); throw 0 } for (const k of SCENE.ids) if (k !== id) SCENE.drop(k) };
+  const ready = id => Promise.race([prep(id), new Promise(y => setTimeout(y, 2500))]).catch(() => {});
+  const place = () => { const r = $('ucard').getBoundingClientRect(); SCENE.box = { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height } };
+  function show3(id, won) { if (big !== id || on3 || SCENE.lost || !SCENE.has(id)) return; on3 = true; s3 = -1; wait3 = won ? .12 : .8; $('u3d').hidden = $('zplay').hidden = false; $('zoom').classList.add('in3d'); $('ucard').style.transform = 'none'; place(); SCENE.size() }
+  function hide3() { on3 = false; $('u3d').hidden = $('zplay').hidden = true; $('zoom').classList.remove('in3d') }
+  function play() { if (on3 && s3 < 0) { s3 = 0; wait3 = 0; $('zplay').disabled = true; api.sound?.() } }
+  function tick3(ms) { const d = Math.min(.05, ms / 1000); t += d; if (SCENE.lost) { hide3(); size(); return }
+    if (s3 >= 0) { s3 += d; if (s3 > SCENE.LONG) s3 = -1 } else if (wait3 > 0 && (wait3 -= d) <= 0) play(); $('zplay').disabled = s3 >= 0;
+    if (ms > 30 && ms < 400) { if (++slow > 40 && SCENE.q > .5) { SCENE.q *= .75; slow = 0; SCENE.size() } } else slow = Math.max(0, slow - 1);
+    if (!held) { tx = sin(t * .6) * .45; ty = cos(t * .47) * .3 } x += (tx - x) * .07; y += (ty - y) * .07; place(); SCENE.draw(big, t, s3, [x, y]) }
+  function open(id, won) { hide3(); big = id; held = false; $('zlive').hidden = false; $('zoom').style.setProperty('--g', `rgb(${C[id].aura.map(v => Math.round(v * 255))})`); size(); const z = $('zoom'); z.classList.remove('won'); if (won) { void z.offsetWidth; z.classList.add('won') } const T0 = performance.now(); prep(id).then(() => won ? setTimeout(() => show3(id, won), Math.max(0, 1080 - performance.now() + T0)) : show3(id)).catch(() => {}) }
+  function close() { big = null; hide3(); $('zlive').hidden = true; $('zoom').classList.remove('won') }
   function thumb(box, id) { load(id).then(() => { if (!ok) return; const c = document.createElement('canvas'); c.width = 200; c.height = 280; draw(c, id, t, [0, 0], true); box.append(c); small.push({ c, id }) }).catch(() => {}) }
   function tick(now) {
     const ms = now - last; last = now; for (let i = small.length; i--;) if (!small[i].c.isConnected) small.splice(i, 1); if (!big && !small.length) return; t += Math.min(.05, ms / 1000);
     if (!big) { const s = small[turn++ % small.length], r = s.c.getBoundingClientRect(); if (r.width && r.bottom > 0 && r.top < innerHeight) draw(s.c, s.id, t + s.id.length, [0, 0], true); return }
+    if (on3) { tick3(ms); return }
     if (ms > 30 && ms < 400) { if (++slow > 45 && q > .45) { q *= .75; slow = 0; size() } } else slow = Math.max(0, slow - 1); // a slow phone gets a coarser picture, not a jerky one
     if (!held) { tx = sin(t * .7) * .45; ty = cos(t * .53) * .3 } x += (tx - x) * .08; y += (ty - y) * .08;
     $('ucard').style.transform = `rotateY(${(x * 11).toFixed(2)}deg) rotateX(${(-y * 8).toFixed(2)}deg)`; $('uface').style.setProperty('--a', (t * 40 % 360).toFixed(1) + 'deg'); draw($('upic'), big, t, [x, y]); fx($('uover'), big, t, .16);
   }
-  $('zlive').addEventListener('pointermove', e => { const r = $('zlive').getBoundingClientRect(), k = v => Math.max(-1, Math.min(1, v * 1.6)); tx = k((e.clientX - r.left) / r.width - .5); ty = k((e.clientY - r.top) / r.height - .5); held = true }); for (const e of ['pointerleave', 'pointercancel', 'pointerup']) $('zlive').addEventListener(e, () => { held = false }); addEventListener('resize', () => big && size());
-  return { ids: Object.keys(C), has, im: id => C[id].im, load, draw, fx, shut, open, close, thumb, tick, get live() { return ok }, get big() { return big } };
+  $('zlive').addEventListener('pointermove', e => { const r = $('zlive').getBoundingClientRect(), k = v => Math.max(-1, Math.min(1, v * 1.6)); tx = k((e.clientX - r.left) / r.width - .5); ty = k((e.clientY - r.top) / r.height - .5); held = true }); for (const e of ['pointerleave', 'pointercancel', 'pointerup']) $('zlive').addEventListener(e, () => { held = false }); addEventListener('resize', () => { if (big) size(); if (on3) SCENE.size() });
+  // in 3D the whole screen steers, a click or tap on the card plays the effects
+  $('zoom').addEventListener('pointermove', e => { if (!on3) return; const k = v => Math.max(-1, Math.min(1, v)); tx = k((e.clientX / innerWidth - .5) * 2.2); ty = k((e.clientY / innerHeight - .5) * 2); held = true }); for (const e of ['pointerleave', 'pointercancel', 'pointerup']) $('zoom').addEventListener(e, v => { if (e !== 'pointerup' || v.pointerType !== 'mouse') held = false });
+  $('zlive').addEventListener('pointerdown', e => { down = [e.clientX, e.clientY] }); $('zlive').addEventListener('click', e => { if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 12) play() }); $('zplay').addEventListener('click', play);
+  const api = { ids: Object.keys(C), has, im: id => C[id].im, load, draw, fx, shut, open, close, ready, play, get solid() { return on3 }, get act() { return s3 }, thumb, tick, get live() { return ok }, get big() { return big } };
+  return api;
 })();
