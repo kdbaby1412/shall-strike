@@ -476,7 +476,7 @@ async function begin(s, fresh, atBoss) {
   const go = () => { mode = 'play'; show(); if (!atBoss) card(SG(s).jp, SG(s).en); if (s === 0 && fresh && !atBoss) { tuto = 1; hint() } };
   if (s === 0 && fresh && !atBoss) talk(STORY.open, null, go); else go();
 }
-function hint() { $('hint').textContent = tuto === 1 ? (touch ? 'Tap a higher level to jump. Nothing can hit you as a jump starts' : 'Press the up arrow to jump. Nothing can hit you as a jump starts') : tuto === 2 ? (touch ? 'Every tap fires a beam' : 'Press Space or click to fire a beam. She also shoots by herself') : tuto === 3 ? (touch ? 'Tap a skill button' : 'Press A or D to use a skill') : '' }
+function hint() { $('hint').textContent = tuto === 1 ? (touch ? 'Tap a higher level to jump. Nothing can hit you as a jump starts' : padLive ? 'Push up to jump. Nothing can hit you as a jump starts' : 'Press the up arrow to jump. Nothing can hit you as a jump starts') : tuto === 2 ? (touch ? 'Every tap fires a beam' : padLive ? `Press ${keySet().f} to fire a beam. She also shoots by herself` : 'Press Space or click to fire a beam. She also shoots by herself') : tuto === 3 ? (touch ? 'Tap a skill button' : padLive ? `Press ${keySet()[0]} or ${keySet()[1]} to use a skill` : 'Press A or D to use a skill') : '' }
 let cardT = 0;
 function card(p, b, c1, ink) { const c = $('card'); c.querySelector('p').textContent = p; c.querySelector('.big').textContent = b; c.style.setProperty('--cb', c1 || ''); c.style.setProperty('--ci', ink || ''); c.hidden = true; void c.offsetWidth; c.hidden = false; cardT = 1.7 }
 function won() { phase = 'clear'; bonus = { hearts: pts(P.hp * 500), time: pts(max(0, floor(120 - fightT)) * 25) }; score += bonus.hearts + bonus.time; endT = 1.1; $('boss').hidden = true; eb = []; tel = []; Snd.music(null); Snd.play('power', .7) }
@@ -547,7 +547,7 @@ const hasSong = i => !!store.get('songs', {})[i] || i < store.get('stage', 0); /
 // the guide book on the home screen
 let gp = 0; const gmax = () => GUIDE().length - 1;
 function guide(n = 0, d = 0) {
-  mode = 'guide'; gp = clamp(n, 0, gmax()); show(); const bk = $('gbook'), pg = GUIDE()[gp]; [...bk.children].forEach((e, i) => { e.innerHTML = pg[i] }); bk.scrollTop = 0;
+  mode = 'guide'; gp = clamp(n, 0, gmax()); show(); const bk = $('gbook'), pg = GUIDE()[gp]; [...bk.children].forEach((e, i) => { e.innerHTML = pg[i] }); bk.scrollTop = 0; paintKeys();
   $('gno').textContent = `${gp + 1} / ${gmax() + 1}`; $('gprev').disabled = gp === 0; $('gnext').disabled = gp === gmax();
   bk.classList.remove('turn'); if (d) { bk.style.setProperty('--d', d * 24 + 'px'); void bk.offsetWidth; bk.classList.add('turn') } if (gp === 0) demo();
 }
@@ -1425,30 +1425,104 @@ G.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { setTou
 G.addEventListener('pointerdown', e => { const m = e.pointerType === 'mouse'; setTouch(!m); if (mode !== 'play' || m && e.button !== 0) return; if (!m) aim(laneAt(e.clientY), 1); press(); held = true; if (m) try { G.setPointerCapture(e.pointerId) } catch {} e.preventDefault() });
 addEventListener('pointerup', () => held = false); addEventListener('pointercancel', () => held = false); G.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  const c = e.code; if (mode === 'talk') { if (['Space', 'Enter', 'KeyA', 'KeyD', 'ArrowRight'].includes(c) && document.activeElement !== $('skip')) { e.preventDefault(); if (!e.repeat) nextLine() } else if (c === 'Escape') endTalk(); return }
+  setPad(false); if (document.querySelector('dialog[open]')) return; const c = e.code; if (mode === 'talk') { if (['Space', 'Enter', 'KeyA', 'KeyD', 'ArrowRight'].includes(c) && document.activeElement !== $('skip')) { e.preventDefault(); if (!e.repeat) nextLine() } else if (c === 'Escape') endTalk(); return }
   if (!$('zoom').hidden) { if (c === 'Escape') unzoom(); return }
   if (mode === 'album') { if (c === 'Escape') title(); return }
-  if (mode === 'guide') { const d = c === 'ArrowRight' || c === 'KeyD' ? 1 : c === 'ArrowLeft' || c === 'KeyA' ? -1 : 0; if (c === 'Escape') title(); else if (d && gp + d >= 0 && gp + d <= gmax()) { Snd.play('click', .4); guide(gp + d, d) } return }
+  if (mode === 'guide') { const d = c === 'ArrowRight' || c === 'KeyD' ? 1 : c === 'ArrowLeft' || c === 'KeyA' ? -1 : 0; if (c === 'Escape') title(); else if (d) flip(d); return }
   if (mode === 'ladder') { if (c === 'Escape') lnext(); return }
   if (mode === 'weekly') { if (c === 'Escape') title(); return } if (mode === 'intro') { if (['Escape', 'Space', 'Enter'].includes(c) && !e.repeat) { e.preventDefault(); $('iplay').hidden ? filmEnd() : $('iplay').click() } return }
   if (mode === 'choose' && (c === 'ArrowLeft' || c === 'ArrowRight')) { setSkin((skin + (c === 'ArrowLeft' ? SKINS.length - 1 : 1)) % SKINS.length); return }
   if (c === 'Escape' || c === 'KeyP') { if (!e.repeat) mode === 'choose' ? title() : pause(mode === 'play'); return } if (mode !== 'play' || e.ctrlKey || e.metaKey) return;
-  if (c === 'KeyA') { if (!e.repeat) skill(0) } else if (c === 'KeyD') { if (!e.repeat) skill(1) } else if (c === 'ArrowUp') { const l = min(P.want, P.lane) - 1; if (!e.repeat) aim(max(0, l), l < 0 ? 2 : 1) } else if (c === 'ArrowDown') { if (!e.repeat) aim(min(2, max(P.want, P.lane) + 1), 1) } else if (c === 'Space') { if (!e.repeat) press(); held = true } else return; e.preventDefault(); setTouch(false);
+  if (c === 'KeyA') { if (!e.repeat) skill(0) } else if (c === 'KeyD') { if (!e.repeat) skill(1) } else if (c === 'ArrowUp') { if (!e.repeat) goUp() } else if (c === 'ArrowDown') { if (!e.repeat) goDown() } else if (c === 'Space') { if (!e.repeat) press(); held = true } else return; e.preventDefault(); setTouch(false);
 });
 addEventListener('keyup', e => { if (e.code === 'Space') held = false });
 for (const i of [0, 1]) { $('s' + i).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); skill(i) }); $('s' + i).addEventListener('click', e => { if (e.detail === 0) skill(i) }) }
 const tap = (id, f) => $(id).addEventListener('click', () => { Snd.init(); Snd.play('click', .5); f(); $(id).blur() });
 const setSkin = i => { skin = i; store.set('skin', i); Snd.play('click', .5); paintChoose() };
 SKINS.forEach((k, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', k.n); b.innerHTML = '<i></i>'; b.firstChild.style.cssText = `background-image:url(art/${k.th || `face_sh_${k.id}.webp`})`; b.onclick = () => { Snd.init(); setSkin(i) }; $('skins').append(b) });
-const newsWk = () => { const w = WEEKS[0], o = wkOpen(w); $('nwkc').innerHTML = o ? `Win one of his 3 special cards, on top of your usual Shall card. He leaves in <b>${wkLeft(w)}</b>.` : `${w.name}'s week is over and his stage is closed. <b>The next weekly boss is on the way.</b>`; $('nwkh').textContent = o ? 'New: the Weekly Boss' : 'The Weekly Boss'; $('nwkt').hidden = !o; $('nwko').textContent = o ? 'Weekly Boss' : 'Final ladder' }; tap('nopen', () => { newsWk(); $('news').showModal(); $('news').scrollTop = 0 }); tap('nwko', () => { $('news').close(); weekly() }); tap('nclose', () => $('news').close()); $('news').addEventListener('click', e => { if (e.target === $('news')) $('news').close() }); tap('start', choose); tap('wopen', weekly); tap('wgo', () => begin(WK, true)); tap('wintro', film); tap('wbackt', title); tap('wback', weekly); tap('iskip', filmEnd); $('ivid').addEventListener('ended', filmEnd); $('ivid').addEventListener('error', filmEnd); $('iplay').addEventListener('click', () => { $('iplay').hidden = true; $('ivid').muted = Snd.muted; $('ivid').play().catch(filmEnd) }); $('wform').addEventListener('submit', e => { e.preventDefault(); $('wname').blur() }); $('wname').addEventListener('change', wkName); SKINS.forEach((k, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', k.n); b.innerHTML = '<i></i>'; b.firstChild.style.backgroundImage = `url(art/${k.th || `face_sh_${k.id}.webp`})`; b.onclick = () => { skin = i; store.set('skin', i); Snd.play('click', .5); paintWeekly() }; $('wskins').append(b) }); tap('gopen', () => guide()); tap('gback', title); tap('gprev', () => guide(gp - 1, -1)); tap('gnext', () => guide(gp + 1, 1)); { let x0 = null; $('gbook').addEventListener('touchstart', e => { x0 = [e.touches[0].clientX, e.touches[0].clientY] }, { passive: true }); $('gbook').addEventListener('touchend', e => { if (!x0) return; const t = e.changedTouches[0], dx = t.clientX - x0[0], dy = t.clientY - x0[1]; x0 = null; if (abs(dx) > 60 && abs(dx) > abs(dy) * 2) { const n = clamp(gp - Math.sign(dx), 0, gmax()); if (n !== gp) { Snd.play('click', .4); guide(n, n > gp ? 1 : -1) } } }) } tap('fight', () => begin(selStage, true)); tap('back', title); tap('cards', album); tap('ranks', () => ladder()); tap('lnext', lnext); $('lform').addEventListener('submit', e => { e.preventDefault(); $('lname').blur() }); $('lname').addEventListener('input', rename); tap('aback', title); tap('tcards', () => setTab('cards')); tap('tsongs', () => setTab('songs')); tap('twins', () => setTab('wins')); tap('pnext', prizeDone); tap('zclose', unzoom); ULTRA.sound = () => Snd.play('power', .45, 1.2); $('zoom').addEventListener('click', e => { if (e.target.id === 'zoom') unzoom() }); tap('resume', () => pause(false)); tap('quit', () => { Snd.duck(0); title() }); tap('home', title); tap('bpause', () => pause(true)); tap('bmute', () => Snd.mute(!Snd.muted)); $('skip').addEventListener('click', e => { e.stopPropagation(); endTalk() }); $('talk').addEventListener('click', nextLine);
+const newsWk = () => { const w = WEEKS[0], o = wkOpen(w); $('nwkc').innerHTML = o ? `Win one of his 3 special cards, on top of your usual Shall card. He leaves in <b>${wkLeft(w)}</b>.` : `${w.name}'s week is over and his stage is closed. <b>The next weekly boss is on the way.</b>`; $('nwkh').textContent = o ? 'New: the Weekly Boss' : 'The Weekly Boss'; $('nwkt').hidden = !o; $('nwko').textContent = o ? 'Weekly Boss' : 'Final ladder' }; tap('nopen', () => { newsWk(); $('news').showModal(); $('news').scrollTop = 0 }); tap('nwko', () => { $('news').close(); weekly() }); tap('nclose', () => $('news').close()); tap('sopen', () => openSets()); tap('popts', () => openSets()); tap('sclose', () => $('sets').close()); tap('pon', () => { padOn = padOn ? 0 : 1; store.set('pad', padOn); if (!padOn) { padId = null; setPad(false) } paintSets() }); $('sets').addEventListener('click', e => { if (e.target === $('sets')) $('sets').close() }); $('news').addEventListener('click', e => { if (e.target === $('news')) $('news').close() }); tap('start', choose); tap('wopen', weekly); tap('wgo', () => begin(WK, true)); tap('wintro', film); tap('wbackt', title); tap('wback', weekly); tap('iskip', filmEnd); $('ivid').addEventListener('ended', filmEnd); $('ivid').addEventListener('error', filmEnd); $('iplay').addEventListener('click', () => { $('iplay').hidden = true; $('ivid').muted = Snd.muted; $('ivid').play().catch(filmEnd) }); $('wform').addEventListener('submit', e => { e.preventDefault(); $('wname').blur() }); $('wname').addEventListener('change', wkName); SKINS.forEach((k, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', k.n); b.innerHTML = '<i></i>'; b.firstChild.style.backgroundImage = `url(art/${k.th || `face_sh_${k.id}.webp`})`; b.onclick = () => { skin = i; store.set('skin', i); Snd.play('click', .5); paintWeekly() }; $('wskins').append(b) }); tap('gopen', () => guide()); tap('gback', title); tap('gprev', () => guide(gp - 1, -1)); tap('gnext', () => guide(gp + 1, 1)); { let x0 = null; $('gbook').addEventListener('touchstart', e => { x0 = [e.touches[0].clientX, e.touches[0].clientY] }, { passive: true }); $('gbook').addEventListener('touchend', e => { if (!x0) return; const t = e.changedTouches[0], dx = t.clientX - x0[0], dy = t.clientY - x0[1]; x0 = null; if (abs(dx) > 60 && abs(dx) > abs(dy) * 2) { const n = clamp(gp - Math.sign(dx), 0, gmax()); if (n !== gp) { Snd.play('click', .4); guide(n, n > gp ? 1 : -1) } } }) } tap('fight', () => begin(selStage, true)); tap('back', title); tap('cards', album); tap('ranks', () => ladder()); tap('lnext', lnext); $('lform').addEventListener('submit', e => { e.preventDefault(); $('lname').blur() }); $('lname').addEventListener('input', rename); tap('aback', title); tap('tcards', () => setTab('cards')); tap('tsongs', () => setTab('songs')); tap('twins', () => setTab('wins')); tap('pnext', prizeDone); tap('zclose', unzoom); ULTRA.sound = () => Snd.play('power', .45, 1.2); $('zoom').addEventListener('click', e => { if (e.target.id === 'zoom') unzoom() }); tap('resume', () => pause(false)); tap('quit', () => { Snd.duck(0); title() }); tap('home', title); tap('bpause', () => pause(true)); tap('bmute', () => Snd.mute(!Snd.muted)); $('skip').addEventListener('click', e => { e.stopPropagation(); endTalk() }); $('talk').addEventListener('click', nextLine);
 tap('bfull', () => { const d = document, r = d.documentElement; try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (r.requestFullscreen || r.webkitRequestFullscreen).call(r)?.catch?.(() => {}) } catch {} });
 if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('bfull').hidden = true;
-for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => { if (mode !== 'play') Snd.init() }, true); // browsers keep a page silent until the first click or key
+addEventListener('pointerdown', () => setPad(false), true); for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => { if (mode !== 'play') Snd.init() }, true); // browsers keep a page silent until the first click or key
 addEventListener('blur', () => pause(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); if (mode === 'intro') { $('ivid').pause(); $('iplay').hidden = false } } }); addEventListener('resize', () => { resize(); if (['pause', 'over'].includes(mode)) draw() });
+
+// ---------- controller ----------
+// Any controller the browser knows. In a fight: up and down, one button to fire, two for skills. In the menus it moves a yellow frame around.
+const PC = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); document.body.classList.toggle('pc', PC); // computers only: phones and tablets have no Settings and ignore controllers
+const KEYS = { key: { f: 'Space', 0: 'A', 1: 'D', p: 'Esc' }, ps: { f: '✕', 0: '□', 1: '○', p: 'Options' }, xbox: { f: 'A', 0: 'X', 1: 'B', p: 'Menu' }, nin: { f: 'B', 0: 'Y', 1: 'A', p: '+' } };
+const PADN = { ps: 'PlayStation controller', xbox: 'Controller', nin: 'Nintendo controller' };
+const padKind = id => /054c|playstation|dualsense|dualshock|^wireless controller/i.test(id) ? 'ps' : /057e|nintendo|joy-con/i.test(id) ? 'nin' : 'xbox';
+let padOn = store.get('pad', 1), padLive = false, padSet = 'xbox', padId = null, padOdd = false, padNo = -1, padWas = null, padDir = '', padNext = 0, padHeld = false, padRest = false, padRoot = null, padT = 0, padSpot = {}, padScroll = null;
+const keySet = () => KEYS[padLive ? padSet : 'key'];
+const paintKeys = () => { const k = keySet(); document.querySelectorAll('[data-k]').forEach(e => { e.textContent = k[e.dataset.k] }) };
+const setPad = (on, kind = padSet) => { if (on === padLive && kind === padSet) return; padLive = on; padSet = kind; document.body.classList.toggle('pad', on); if (on) setTouch(false); paintKeys(); if (mode === 'play') hint() };
+const goUp = () => { const l = min(P.want, P.lane) - 1; aim(max(0, l), l < 0 ? 2 : 1) }, goDown = () => aim(min(2, max(P.want, P.lane) + 1), 1);
+const flip = d => { if (gp + d >= 0 && gp + d <= gmax()) { Snd.play('click', .4); guide(gp + d, d) } };
+function paintSets() {
+  $('pon').setAttribute('aria-checked', !!padOn); $('pon').lastChild.textContent = padOn ? 'On' : 'Off'; $('sets').classList.toggle('nopad', !padOn);
+  $('pst').textContent = !padOn ? 'Controllers do nothing while this is off.' : padId === null ? 'No controller found yet. Connect one, then press any button on it.' : padOdd ? 'Connected, but this browser does not fully know it. If the buttons feel mixed up, try Chrome or Edge.' : `${PADN[padKind(padId)]} connected.`;
+  const k = padId === null ? null : KEYS[padKind(padId)]; document.querySelectorAll('#sets [data-p]').forEach(e => { const n = e.dataset.p; e.innerHTML = k ? `<kbd>${k[n]}</kbd>` : `<kbd>${KEYS.ps[n]}</kbd> or <kbd>${KEYS.xbox[n]}</kbd>` });
+}
+const openSets = () => { paintSets(); $('sets').showModal(); $('sets').scrollTop = 0 };
+const seen = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden' };
+const spots = root => [...root.querySelectorAll('button:not(:disabled),a[href]')].filter(seen);
+const mid2 = e => { const r = e.getBoundingClientRect(); return [(r.left + r.right) / 2, (r.top + r.bottom) / 2] };
+function padFocus(e) {
+  if (!e) return; e.focus({ preventScroll: true }); const r = e.getBoundingClientRect(), box = e.closest('dialog') || padRoot; if (r.top < 24 || r.bottom > innerHeight - 24) { const s = scroller(box); if (s) { const b = s.getBoundingClientRect(), t = max(b.top, 0) + 24, m = min(b.bottom, innerHeight) - 24; s.scrollTop += r.top < t ? r.top - t : r.bottom > m ? min(r.bottom - m, r.top - t) : 0 } }
+  padSpot[padRoot.id] = [e, ...mid2(e)];
+}
+function padHome() { // the button she left here last time, else the one nearest to it, else the main button
+  const L = spots(padRoot), s = padSpot[padRoot.id]; if (!L.length) return; if (s && L.includes(s[0])) return padFocus(s[0]);
+  if (s && padT) { const d = e => { const m = mid2(e); return hypot(m[0] - s[1], m[1] - s[2]) }; return padFocus(L.reduce((a, b) => d(b) < d(a) ? b : a)) }
+  padFocus(L.find(e => e.matches('.go:not(.alt)')) || L[0]);
+}
+const scroller = root => [root, ...root.querySelectorAll('*')].find(e => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY));
+function padMove(d) {
+  const a = document.activeElement, r = a.getBoundingClientRect(), v = d === 'u' || d === 'd', s = d === 'u' || d === 'l' ? -1 : 1, A = v ? [r.top, r.bottom, r.left, r.right] : [r.left, r.right, r.top, r.bottom]; let best = null, bd = 1e9;
+  for (const e of spots(padRoot)) {
+    if (e === a) continue; const q = e.getBoundingClientRect(), B = v ? [q.top, q.bottom, q.left, q.right] : [q.left, q.right, q.top, q.bottom], go = s > 0 ? B[0] - A[1] : A[0] - B[1]; if (go < -min(A[1] - A[0], B[1] - B[0]) * .5) continue;
+    const gap = max(0, B[2] - A[3], A[2] - B[3]), off = abs(B[2] + B[3] - A[2] - A[3]) / 2; if (!v && gap > 0) continue; const w = max(0, go) + gap * 2 + off * .3; if (w < bd) { bd = w; best = e }
+  }
+  if (best) { padFocus(best); Snd.play('click', .2, 1.4) } else if (v) { const b = scroller(padRoot); if (b) b.scrollTop += s * 150 }
+}
+const goBack = () => { if (!$('zoom').hidden) unzoom(); else if (mode === 'ladder') lnext(); else if (mode === 'pause') pause(false); else if (['album', 'guide', 'weekly', 'choose'].includes(mode)) title(); else return; Snd.play('click', .4) };
+const SCREEN = { title: 'title', choose: 'choose', pause: 'paused', over: 'over', prize: 'prize', album: 'album', ladder: 'ladder', guide: 'guide', weekly: 'weekly', load: 'load' };
+function pads(t, dt) {
+  const off = () => { if (padHeld) held = padHeld = false; padWas = null; padDir = ''; padRest = false };
+  if (!PC || !padOn || document.hidden || !document.hasFocus()) return off();
+  let L = []; try { L = [...navigator.getGamepads?.() || []].filter(p => p && p.connected && p.buttons.length > 9) } catch {}
+  const busy = p => p.buttons.some(b => b.pressed); let p = L.find(q => q.index === padNo); if (!p || !busy(p)) p = L.find(busy) || p || L[0];
+  if ((p ? p.id : null) !== padId) { padId = p ? p.id : null; padOdd = !!p && p.mapping !== 'standard'; if ($('sets').open) paintSets() }
+  if (!p) { off(); padNo = -1; if (padLive) { setPad(false); pause(true) } return } // unplugged or out of battery in a fight: wait for the player
+  if (p.index !== padNo) { off(); padNo = p.index }
+  const now = p.buttons.map(b => b.pressed || b.value > .5), was = padWas || now, hit = i => now[i] && !was[i], [x = 0, y = 0] = p.axes; padWas = now;
+  if (abs(x) < .3 && abs(y) < .3) padRest = true; // a stick counts only after it was seen at rest, so a broken one cannot steer
+  const on = d => padDir === d ? .35 : .6, play = mode === 'play', sx = padRest ? x : 0, sy = padRest ? y : 0, flat = play || abs(sy) >= abs(sx);
+  const dir = now[12] ? 'u' : now[13] ? 'd' : now[14] && !play ? 'l' : now[15] && !play ? 'r' : flat && sy < -on('u') ? 'u' : flat && sy > on('d') ? 'd' : !flat && sx < -on('l') ? 'l' : !flat && sx > on('r') ? 'r' : '';
+  let step1 = dir && dir !== padDir; if (step1) padNext = t + 380; else if (dir && !play && t > padNext) { step1 = true; padNext = t + 120 } padDir = dir;
+  const any = now.some((v, i) => v && !was[i]), ry = p.axes[3] || 0; const first = !padLive && (any || step1); if (any || step1) { setPad(true, padKind(p.id)); if (any && !play) Snd.init(); if (first) padRoot = null }
+  if (!padLive) return;
+  if (play) {
+    padRoot = null; if (dir && step1) dir === 'u' ? goUp() : goDown(); if (hit(0)) press(); if (now[0]) held = padHeld = true; else if (padHeld) held = padHeld = false;
+    if (hit(2)) skill(0); if (hit(1)) skill(1); if (hit(9)) pause(true); return;
+  }
+  padHeld = false;
+  if (mode === 'talk') { padRoot = null; if (hit(9)) endTalk(); else if (hit(0) || hit(1) || hit(2)) nextLine(); return }
+  if (mode === 'intro') { padRoot = null; if (hit(0) || hit(1) || hit(9)) $('iplay').hidden ? filmEnd() : $('iplay').click(); return }
+  const dlg = document.querySelector('dialog[open]'), root = dlg || (!$('zoom').hidden ? $('zoom') : $(SCREEN[mode])); if (!root || root.hidden) return;
+  const had = root.contains(document.activeElement); let fresh = false; if (root !== padRoot) { padRoot = root; padT = 0; fresh = true; padScroll = null; if (!dlg && !had) padHome(); padNext = t + 380 }
+  padT += dt; const a = document.activeElement; if (a === root || !root.contains(a) || a.disabled) padHome();
+  if (first) { padT = 1; if (!had && !hit(1)) return } // the press that wakes it only shows the frame
+  else if (fresh || padT < .3) return; // a button still pressed from the fight must not choose here
+  if (step1) mode === 'guide' && !dlg && (dir === 'l' || dir === 'r') ? flip(dir === 'l' ? -1 : 1) : padMove(dir);
+  if (abs(ry) > .25 && !padOdd) { padScroll ||= scroller(root); if (padScroll) padScroll.scrollTop += ry * dt * 1000 } else padScroll = null;
+  if (hit(1)) dlg ? (dlg.close(), Snd.play('click', .4)) : goBack(); else if (hit(9) && mode === 'pause' && !dlg) pause(false); else if (hit(0) || hit(9)) { const e = document.activeElement; if (root.contains(e) && e !== root) { padSpot[root.id] = [e, ...mid2(e)]; e.click() } }
+}
+setInterval(() => document.body.classList.toggle('nosnd', padLive && !Snd.muted && Snd.ac?.state !== 'running' && !['play', 'talk', 'intro'].includes(mode)), 500); // some browsers keep sound off until a click
 
 // ---------- start ----------
 let prev = 0;
-function frame(t) { const ms = t - prev || 0, all = min(.068, ms / 1000), n = all > .034 ? 2 : 1, dt = all / n; prev = t; keepUp(ms, t); if (mode === 'play') { for (let i = 0; i < n && mode === 'play'; i++) step(dt); draw(); hud() } else if (mode === 'talk' || mode === 'prize') { T += dt; if (boss) boss.f += dt * 10; talkStep(dt); ULTRA.solid || draw() } ULTRA.tick(t); requestAnimationFrame(frame) }
+function frame(t) { const ms = t - prev || 0, all = min(.068, ms / 1000), n = all > .034 ? 2 : 1, dt = all / n; prev = t; keepUp(ms, t); pads(t, all); if (mode === 'play') { for (let i = 0; i < n && mode === 'play'; i++) step(dt); draw(); hud() } else if (mode === 'talk' || mode === 'prize') { T += dt; if (boss) boss.f += dt * 10; talkStep(dt); ULTRA.solid || draw() } ULTRA.tick(t); requestAnimationFrame(frame) }
 (async () => {
   setTouch(matchMedia('(pointer:coarse)').matches); Snd.mute(Snd.muted); resize(); const bar = $('load').querySelector('i'); bar.style.width = '30%';
   await Promise.race([Promise.allSettled([load('full.webp'), document.fonts.load('40px "Dela Gothic One"', 'Shall蝶' + KANA), document.fonts.load('700 16px "Zen Maru Gothic"', 'Shall')]), new Promise(r => setTimeout(r, 4000))]);

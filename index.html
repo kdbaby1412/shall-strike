@@ -173,16 +173,16 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
 .dz{display:flex;gap:10px;align-items:center}.dz svg{flex:none}
 #skills{transition:opacity .15s}#skills.thin{opacity:.42}
 /* news: a small tab on the bottom edge of the home screen, and the sheet it opens */
-#nopen{position:absolute;bottom:0;right:calc(5vw + var(--r));min-height:44px;padding:9px 24px calc(7px + var(--b));font:400 17px/1.2 var(--big);background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-bottom:0;border-radius:12px 12px 0 0;z-index:2;cursor:pointer}#nopen:focus-visible{outline-offset:-7px;outline-color:var(--red)}
-@media(hover:hover){#nopen:hover{background:#fff}}
-#news{margin:auto auto 0;width:min(620px,100vw);max-width:none;max-height:92vh;overflow:auto;padding:26px 30px calc(28px + var(--b));background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-bottom:0;border-radius:18px 18px 0 0;font-size:19px;line-height:1.55}
-#news::backdrop{background:rgba(23,16,43,.66)}#news[open]{animation:nup .28s cubic-bezier(.2,.9,.3,1)}@keyframes nup{from{transform:translateY(60px);opacity:0}}
-#news h2{font:400 30px/1.1 var(--big);color:var(--red);margin:0 0 14px}#news p{margin:0}#news .free{margin-top:3.1em}#news a{color:var(--red);font-weight:900;white-space:nowrap}#news a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-#nclose{position:absolute;top:14px;right:14px;width:46px;height:46px;font-size:21px;line-height:1;background:none;color:var(--ink);border:0;cursor:pointer}#nclose:focus-visible{outline-color:var(--red);outline-offset:-4px}
-@media(orientation:portrait){#nopen{right:auto;left:14px}#title #legal{left:128px;right:10px;font-size:12px;text-align:right}}
-@media(orientation:landscape) and (max-height:460px){#nopen{right:auto;left:calc(4vw + var(--l));min-height:34px;padding:5px 20px calc(4px + var(--b));font-size:15px}#news{font-size:16px;padding:16px 22px 18px}#news h2{font-size:23px;margin-bottom:8px}#news .free{margin-top:2.2em}}
-@media(orientation:landscape) and (max-height:340px){#nopen{left:auto;right:calc(12px + var(--r))}#title #legal{right:calc(122px + var(--r))}}
-@media(prefers-reduced-motion:reduce){#news[open]{animation:none}}
+#btabs{position:absolute;bottom:0;right:calc(5vw + var(--r));display:flex;align-items:end;gap:10px;z-index:2}#btabs svg{width:20px;height:20px}#sopen{display:flex;align-items:center;gap:8px}#nopen,#sopen{min-height:44px;padding:9px 24px calc(7px + var(--b));font:400 17px/1.2 var(--big);background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-bottom:0;border-radius:12px 12px 0 0;cursor:pointer}:is(#nopen,#sopen):focus-visible{outline-offset:-7px;outline-color:var(--red)}
+@media(hover:hover){:is(#nopen,#sopen):hover{background:#fff}}
+:is(#news,#sets){margin:auto auto 0;width:min(620px,100vw);max-width:none;max-height:92vh;overflow:auto;padding:26px 30px calc(28px + var(--b));background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-bottom:0;border-radius:18px 18px 0 0;font-size:19px;line-height:1.55}
+:is(#news,#sets)::backdrop{background:rgba(23,16,43,.66)}:is(#news,#sets)[open]{animation:nup .28s cubic-bezier(.2,.9,.3,1)}@keyframes nup{from{transform:translateY(60px);opacity:0}}
+:is(#news,#sets) h2{font:400 30px/1.1 var(--big);color:var(--red);margin:0 0 14px}#news p{margin:0}#news .free{margin-top:3.1em}#news a{color:var(--red);font-weight:900;white-space:nowrap}#news a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+:is(#nclose,#sclose){position:absolute;top:14px;right:14px;width:46px;height:46px;font-size:21px;line-height:1;background:none;color:var(--ink);border:0;cursor:pointer}:is(#nclose,#sclose):focus-visible{outline-color:var(--red);outline-offset:-4px}
+@media(orientation:portrait){#btabs{right:auto;left:14px;flex-direction:row-reverse}#sopen span{display:none}#title #legal{left:128px;right:10px;font-size:12px;text-align:right}}
+@media(orientation:landscape) and (max-height:460px){#btabs{right:auto;left:calc(4vw + var(--l));flex-direction:row-reverse}#btabs svg{width:17px;height:17px}:is(#nopen,#sopen){min-height:34px;padding:5px 20px calc(4px + var(--b));font-size:15px}:is(#news,#sets){font-size:16px;padding:16px 22px 18px}:is(#news,#sets) h2{font-size:23px;margin-bottom:8px}#news .free{margin-top:2.2em}}
+@media(orientation:landscape) and (max-height:340px){#btabs{left:auto;right:calc(12px + var(--r));flex-direction:row}#sopen span{display:none}#title #legal{right:calc(122px + var(--r))}}
+@media(prefers-reduced-motion:reduce){:is(#news,#sets)[open]{animation:none}}
 /* weekly boss */
 .go.wk{background:#6a2bd0;color:#fff}.go.wk:hover{background:var(--ink)}
 #intro{position:fixed;inset:0;background:#05030d;display:grid;place-items:center;z-index:3}#intro::before{content:"";position:absolute;inset:-30px;background:url(art/weekly/cover.webp) 50%/cover;filter:blur(18px) brightness(.32)}
@@ -212,6 +212,17 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
 @media(max-width:520px){#nwk{grid-template-columns:1fr;gap:12px}#nwk img{height:150px}}
 @media(orientation:landscape) and (max-height:460px){#nwk{grid-template-columns:120px 1fr;margin-bottom:14px;padding-bottom:14px}#nwk h3{font-size:17px}#nwk .go{font-size:15px}}
 #weekly.shut :is(#wgo,#wform),#weekly.shut #winfo>div:has(#wskins){display:none}
+#news #npad{margin:0 0 22px;padding:0 0 22px;border-bottom:3px solid var(--ink)}#npad b{color:var(--red)}
+.pad .only-key{display:none}
+body:not(.pc) :is(#sopen,#popts,#npad){display:none}@media(orientation:portrait){.pc #title #legal{left:186px}}@media(orientation:landscape) and (max-height:340px){.pc #title #legal{right:calc(190px + var(--r))}}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:16px}.opt h3{font:400 23px/1.2 var(--big)}
+#pon{display:flex;align-items:center;gap:10px;min-height:48px;font:400 19px/1 var(--big)}#pon i{position:relative;width:66px;height:36px;border-radius:20px;border:3px solid var(--ink);background:#cfc6e0;transition:background .15s}#pon i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--ink);transition:transform .15s}#pon[aria-checked=true] i{background:var(--jade)}#pon[aria-checked=true] i::after{transform:translateX(30px)}#pon span{min-width:2em;text-align:left}
+#sets #pst{margin:6px 0 16px;min-height:3.1em}#sets dl{display:grid;grid-template-columns:auto 1fr;gap:9px 24px;margin:0;padding-top:16px;border-top:3px solid var(--ink);align-items:center}#sets dd{margin:0;text-align:right}#sets kbd{display:inline-block;min-width:34px;font:400 16px/1 var(--big);background:var(--ink);color:#fff;padding:9px 10px;border-radius:17px;text-align:center}#sets.nopad dl{opacity:.45}
+#sets button:focus-visible{outline-color:var(--red)}
+.pad :is(button,a):focus{outline:4px solid var(--sun);outline-offset:3px;box-shadow:0 0 0 10px var(--ink)}.pad :is(#news,#sets) :is(button,a):focus{outline-color:var(--red);outline-offset:3px;box-shadow:none}.pad :is(#nopen,#sopen):focus{outline:4px solid var(--red);outline-offset:-7px;box-shadow:none}
+.pad #skills kbd,.pad .sk kbd{font-family:"Dela Gothic One","Zen Maru Gothic",system-ui,sans-serif}
+#nosnd{display:none;position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:var(--sun);color:var(--ink);border:3px solid var(--ink);padding:7px 18px;white-space:nowrap;pointer-events:none}.nosnd #nosnd{display:block}
+@media(max-height:460px) and (orientation:landscape){#sets dl{gap:5px 24px;padding-top:9px}#sets #pst{margin:2px 0 8px;min-height:1.5em}#sets kbd{padding:6px 9px;font-size:14px}#pon{min-height:44px}}
 </style>
 </head>
 <body>
@@ -227,7 +238,7 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
   </div>
   <div id="boss" hidden><div id="bface"></div><div><p><span id="bname"></span><span id="btitle"></span><span id="bhp"></span></p><div class="bar"><i></i></div></div></div>
   <div id="hint"></div>
-  <div id="skills"><button id="s0" style="--c:#ff3a68"><i></i><kbd>A</kbd><u><b></b><b></b><b></b></u><small></small></button><button id="s1" style="--c:#35e0a0"><i></i><kbd>D</kbd><u><b></b><b></b><b></b></u><small></small></button></div>
+  <div id="skills"><button id="s0" style="--c:#ff3a68"><i></i><kbd data-k="0">A</kbd><u><b></b><b></b><b></b></u><small></small></button><button id="s1" style="--c:#35e0a0"><i></i><kbd data-k="1">D</kbd><u><b></b><b></b><b></b></u><small></small></button></div>
 </div>
 <div id="card" hidden><div><p></p><span class="big"></span></div></div>
 <section class="menu" id="title" hidden>
@@ -236,10 +247,15 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
   <p class="lead">It has been midnight for eleven hours. Her drink is late. Someone is going to pay.</p>
   <div class="row"><button class="go" id="start">Story Mode</button><button class="go wk" id="wopen">Weekly Boss</button><i></i><button class="go alt" id="gopen">Guide</button><button class="go alt" id="ranks">Ladder</button><button class="go alt" id="cards">Achievements</button></div><p id="best"></p></div>
   <p id="legal">© 2026 OtakuAI Studio. All rights reserved.</p>
-  <button id="nopen" aria-haspopup="dialog">News</button>
+  <div id="btabs"><button id="sopen" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.600" d="M12 8.200a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600z"/><path fill="none" stroke="currentColor" stroke-width="4" d="M12 1.500v4M12 18.500v4M1.500 12h4M18.500 12h4M4.600 4.600l2.800 2.800M16.600 16.600l2.800 2.800M4.600 19.400l2.800-2.800M16.600 7.400l2.800-2.800"/></svg><span>Settings</span></button><button id="nopen" aria-haspopup="dialog">News</button></div>
 </section>
+<dialog id="sets" aria-labelledby="shead"><button id="sclose" aria-label="Close">✕</button><h2 id="shead">Settings</h2>
+  <div class="opt"><h3 id="plab">Controller</h3><button id="pon" role="switch" aria-checked="true" aria-labelledby="plab"><i></i><span>On</span></button></div>
+  <p id="pst" aria-live="polite"></p>
+  <dl><dt>Jump and dodge</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> or left stick</dd><dt>Fire a beam</dt><dd data-p="f"></dd><dt>First skill</dt><dd data-p="0"></dd><dt>Second skill</dt><dd data-p="1"></dd><dt>Pause</dt><dd data-p="p"></dd></dl></dialog>
 <dialog id="news" aria-labelledby="nhead"><button id="nclose" aria-label="Close">✕</button><h2 id="nhead">News</h2>
   <article id="nwk"><img src="art/weekly/cover.webp" alt="AdayASMR at his piano"><div><h3 id="nwkh">New: the Weekly Boss</h3><p id="nwkt"><b>AdayASMR</b>, the Midnight Conductor, has taken over the stage. One level, Maniac. Beat his haunted piano, survive his four music skills, and climb his own ladder.</p><p id="nwkc"></p><button class="go" id="nwko">Weekly Boss</button></div></article>
+  <p id="npad"><b>New: controller support.</b> Connect a controller to your computer and press any button. You can turn it off in Settings.</p>
   <p>Welcome to Shall Strike 1.1! I hope you enjoy the game. The game will be updated weekly as we go for more content, but feel free to try and collect all the cards first.</p>
   <p class="free">The game is always <b>FREE TO PLAY</b>, but you can always buy me a coffee on <a href="https://ko-fi.com/otakuai2345" target="_blank" rel="noopener">Ko-fi.com/otakuai2345</a></p></dialog>
 <section class="menu" id="choose" hidden>
@@ -247,16 +263,16 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
   <div id="info">
     <div><h2 id="cname"></h2><p id="cline"></p></div>
     <div id="skins" role="group" aria-label="Choose an outfit"></div>
-    <div class="sk" id="skq"><i><kbd>A</kbd></i><b></b><span></span></div>
-    <div class="sk" id="ske"><i><kbd>D</kbd></i><b></b><span></span></div>
+    <div class="sk" id="skq"><i><kbd data-k="0">A</kbd></i><b></b><span></span></div>
+    <div class="sk" id="ske"><i><kbd data-k="1">D</kbd></i><b></b><span></span></div>
     <div id="modebox"><div id="modes" role="group" aria-label="Choose a difficulty"></div><p id="mline"></p></div>
     <div><p id="sname"></p><div id="stages" role="group" aria-label="Choose a stage"></div></div>
     <div class="row"><button class="go" id="fight">Go</button><button class="go alt" id="back">Back</button></div>
-    <ul class="how"><li class="only-mouse"><b>↑ ↓</b> jumps and dodges. <b>Space</b> or <b>click</b> fires a beam. <b>A</b> and <b>D</b> use skills.</li><li class="only-touch"><b>Tap a level</b> to jump, dodge and fire.</li></ul>
+    <ul class="how"><li class="only-mouse"><b>↑ ↓</b> jumps and dodges. <b data-k="f">Space</b><span class="only-key"> or <b>click</b></span> fires a beam. <b data-k="0">A</b> and <b data-k="1">D</b> use skills.</li><li class="only-touch"><b>Tap a level</b> to jump, dodge and fire.</li></ul>
   </div>
 </section>
 <section id="talk" hidden data-w=""><div class="f" id="fl"></div><div class="f" id="fr"></div><div id="bub" aria-live="polite"><p id="who"></p><p id="say"></p></div><button id="skip">Skip</button></section>
-<section class="menu panel" id="paused" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Keep going</button><button class="go alt" id="quit">Title screen</button></div></section>
+<section class="menu panel" id="paused" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Keep going</button><button class="go alt" id="popts">Settings</button><button class="go alt" id="quit">Title screen</button></div></section>
 <section class="menu panel" id="over" hidden><img src="art/sit.webp" alt="Shall sitting on a giant can, eyes closed, happy"><h2></h2><p id="msg"></p><p id="final"></p><div class="row"><button class="go" id="again"></button><button class="go alt" id="wback" hidden>Weekly Boss</button><button class="go alt" id="home">Title screen</button></div></section>
 <section class="menu panel" id="prize" hidden><h2 id="ptitle"></h2><div id="pcard"></div><p id="pline"></p><p id="pcount"></p><p id="psong" hidden>New song: <b></b></p><div class="row"><button class="go" id="pnext">Next</button></div></section>
 <section class="menu" id="album" hidden><header><div><h2>Achievements</h2><p id="acount" class="big"></p></div><button class="go alt" id="aback">Back</button></header>
@@ -282,6 +298,7 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
   <div id="gbook" aria-live="polite"><div class="gp"></div><div class="gp"></div></div>
   <nav aria-label="Pages"><button class="go" id="gprev" aria-label="Page before">◀</button><p id="gno" class="big"></p><button class="go" id="gnext" aria-label="Next page">▶</button></nav></section>
 <div id="zoom" role="dialog" aria-modal="true" aria-label="Card picture" hidden><canvas id="u3d" aria-hidden="true" hidden></canvas><i id="ulines"></i><div id="zlive" hidden><div id="ucard"><div id="uturn"><div id="uback">S</div><div id="uface"><canvas id="upic" role="img"></canvas></div><canvas id="uover" aria-hidden="true"></canvas></div></div></div><img id="zimg" alt=""><div id="zinfo"><p id="zrar"></p><h2 id="zname"></h2><p id="zline"></p><p class="thanks" id="zby"></p><div class="row"><button class="go alt" id="zplay" hidden>Play effects</button><button class="go" id="zclose">Close</button></div></div><i id="uflash"></i></div>
+<p id="nosnd">Click the page once to turn the sound on</p>
 <div id="load"><p>Loading</p><div><i></i></div><button class="go" id="retry" hidden>Try again</button></div>
 <script src="art/meta.js"></script>
 <script src="story.js"></script>

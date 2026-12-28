@@ -4,11 +4,13 @@ A 2D anime chibi side-scrolling shooter for the browser: 6 Shalls, 10 stages, 10
 
 ## Controls
 
-| | Computer | Phone |
-|---|---|---|
-| Jump and dodge (change level) | up and down arrows | tap a level |
-| Fire a beam | Space or left click | tap |
-| Skills | A and D | tap the skill icons |
+| | Computer | Controller (computer only) | Phone |
+|---|---|---|---|
+| Jump and dodge (change level) | up and down arrows | up and down, or left stick | tap a level |
+| Fire a beam | Space or left click | ✕ / A | tap |
+| Skills | A and D | □ ○ / X B | tap the skill icons |
+
+On a computer, Settings has a switch that turns controllers on or off.
 
 Four levels are on the character screen: Shall Chill (easy), Shall Fight (normal), Shall Strike (hard) and Shall Perish (maniac). Every stage is harder than the one before, and harder levels give more points and rarer cards. The first win over Stage 10 always gives an Ultra card, one time only.
 
