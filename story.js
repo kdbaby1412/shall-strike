@@ -9,7 +9,7 @@ window.STORY = {
   ],
   end: [
     ['', 'Somewhere above the castle, a clock coughs, and says 12:01.'],
-    ['', 'At 12:05 the delivery arrives. One can. Eleven people.'],
+    ['', 'At 12:05 the delivery arrives. One can. Ten people.'],
     ['s', 'One sip each. I am counting.', 2],
     ['', 'It was warm. It was flat. It was the best one she ever had.'],
     ['', 'You can’t keep people by stopping the clock. You keep them by turning up for breakfast.'],
@@ -33,7 +33,7 @@ window.STAGES = [
 window.BOSSES = {
   prin: { n: 'Nyxia', t: 'The Malfoy Princess', c: '120,255,214',
     pre: [['b', 'Halt. By royal order, the ball will never end.'], ['s', 'Your feet hurt. I can see it.', 0], ['b', 'These are six-inch heels. Royalty does not limp.'], ['s', 'You are leaning on a statue.', 6]],
-    post: [['b', 'When the ball ends, everyone stops calling me princess.'], ['s', 'I never called you princess.', 1], ['b', 'No. You called me Nyx.'], ['s', 'Take the shoes off, Nyx.', 1]] },
+    post: [['b', 'When the ball ends, everyone stops calling me princess.'], ['s', 'I never called you princess.', 1], ['b', 'No. You called me Nyx.'], ['s', 'Take the shoes off, Nyx.', 1], ['b', 'Fine. But this is not over. We will see each other again.']] },
   gold: { n: 'Goldteiger2000', t: 'The Archbishop of Bonk', c: '255,200,80',
     pre: [['b', 'REPENT. Or be bonked.'], ['s', 'Is there a third option?', 5], ['b', 'There is a SECOND bonk.']],
     post: [['b', 'Without the helmet, nobody ever recognises me.'], ['s', 'You carry a hammer the size of a cow. We know it’s you.', 2], ['b', 'And you stayed my friend?'], ['s', 'It’s a very good hammer.', 7]] },
@@ -53,8 +53,8 @@ window.BOSSES = {
     pre: [['b', 'Class is in session. So is the concert. I double-booked.'], ['s', 'Which one is tonight?', 5], ['b', 'Both. Forever. I finally have time!']],
     post: [['b', 'I just wanted one more encore.'], ['s', 'An encore only works because the show ends.', 1], ['b', '...Write that down. It’s on the exam.']] },
   nyx: { n: 'Nyxia Mel Beaumont', t: 'The Midnight Rodeo', c: '120,255,190',
-    pre: [['b', 'Howdy.'], ['s', 'Nyxia? I already beat you.', 4], ['b', 'That was Nyxia. I’m Nyxia.'], ['s', '...', 5], ['b', 'We get that a lot.']],
-    post: [['b', 'Two of us, one name. Come morning, folks’ll only remember one.'], ['s', 'I’ll remember both. You’re the one with the axe.', 0], ['b', 'Ha! And the hat.'], ['s', 'And the hat.', 7]] },
+    pre: [['b', 'Howdy, Shall. We meet again.'], ['s', 'Nyx? I already beat you.', 4], ['b', 'You beat the princess. Then I took the shoes off, like you said.'], ['s', 'And put on a hat?', 5], ['b', 'And picked up an axe.']],
+    post: [['b', 'Princess, cowgirl. I keep changing outfits, so nobody asks who’s underneath.'], ['s', 'I know who. You’re Nyx.', 1], ['b', 'Ha! Even with the hat?'], ['s', 'Keep the hat.', 7]] },
   dok: { n: 'Doktor Plaque', t: 'The Raven of the Last Hour', c: '255,60,60',
     pre: [['b', 'Time is a disease. I have cured it.'], ['s', 'You cured Tuesday?', 4], ['b', 'ESPECIALLY Tuesday.']],
     post: [['b', 'I have buried so many. Tonight nobody dies. Nobody. I checked twice.'], ['s', 'Nobody lives either, Doc. They’re just standing there.', 1], ['b', '...Then what do I prescribe?'], ['s', 'Breakfast.', 0]] },

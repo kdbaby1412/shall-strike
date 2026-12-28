@@ -33,7 +33,8 @@ function resize() {
 // ---------- pictures ----------
 const IMG = {}, wait = {};
 const load = n => wait[n] ||= new Promise((ok, no) => { const i = new Image; i.onload = () => { IMG[n] = i; ok(i) }; i.onerror = () => { delete wait[n]; no(Error(n)) }; i.src = 'art/' + n });
-const stagePics = s => [`${s}_bg.webp`, `${s}_deck.webp`, `prop_${PRS[s]}.webp`, `b_${STAGES[s].boss}.webp`, `face_${STAGES[s].boss}.webp`];
+const EXTRA = { prin: ['u_rose'], evilos: ['e_wolf'], kaleb: ['u_mask', 'e_pillar'], aur: ['clock'], dok: ['e_raven', 'e_smoke'] }; // more pictures for the ultimates
+const stagePics = s => [`${s}_bg.webp`, `${s}_deck.webp`, `prop_${PRS[s]}.webp`, `b_${STAGES[s].boss}.webp`, `face_${STAGES[s].boss}.webp`, ...(M.ult ? [`x_u_${STAGES[s].boss}.webp`, ...(EXTRA[STAGES[s].boss] || []).map(n => `x_${n}.webp`)] : [])];
 const COMMON = ['m_skel', 'm_bat', 'm_ghost', 'm_book', 'm_broom', 'm_armor', 'm_pump', 'm_wolf', 'm_tank', 'heli', 'faces', 'it_heart', 'it_power', 'it_charge', 'it_shield', 'it_fury', 'it_clover', 'it_bomb'].map(n => n + '.webp');
 const FXP = { academy: ['flare', 'clock'], dragon: ['fire', 'scales'], pirate: ['slash', 'ship'], sorc: ['vortex', 'hand'], saw: ['sawfire', 'slash'] };
 const skinPics = k => [`i_${SKINS[k].id}_q.webp`, `i_${SKINS[k].id}_e.webp`, `sk_${SKINS[k].id}.webp`, `face_sh_${SKINS[k].id}.webp`, ...(SKINS[k].mv === 'barrel' ? ['barrel.webp'] : []), ...(FXP[SKINS[k].id] || []).map(n => `x_${n}.webp`)];
@@ -79,11 +80,19 @@ const Snd = { ac: null, buf: {}, muted: store.get('mute', false), song: null, wa
     if (this.want === n && !force) return; this.want = n; const a = this.ac; if (!a) return;
     if (this.song) { const o = this.song; o.k.gain.setTargetAtTime(0, a.currentTime, .25); o.s.stop(a.currentTime + 1.2); this.song = null }
     if (!n || !this.buf[n]) return;
-    const s = a.createBufferSource(), k = a.createGain(); s.buffer = this.buf[n]; s.loop = true; s.connect(k).connect(this.mus); s.start(); this.song = { s, k };
+    const s = a.createBufferSource(), k = a.createGain(); s.buffer = this.buf[n]; s.loop = true; [s.loopStart, s.loopEnd] = this.edges(s.buffer); s.onended = () => { if (this.song?.s === s) this.song = null }; s.connect(k).connect(this.mus); s.start(); this.song = { s, k };
+  },
+  edges(b) { // songs fade out at the end: jump back to the start before the fade, so a fight never goes quiet
+    if (b.lp) return b.lp; const d = b.getChannelData(0), w = b.sampleRate / 10 | 0, r = []; for (let i = 0; i + w <= d.length; i += w) { let q = 0; for (let j = i; j < i + w; j += 8) q += d[j] * d[j]; r.push(q) } const m = [...r].sort((x, y) => x - y)[r.length >> 1] * .2; let e = r.length - 1, a = 0; while (e > r.length * .9 && r[e] < m) e--; while (a < 10 && r[a] < m * .2) a++; return b.lp = [a / 10, (e + 1) / 10];
+  },
+  keep() { // looks every second: if the song should be playing and is not, start it again
+    const a = this.ac, n = this.want; if (!a || !n || document.hidden || navigator.userActivation?.hasBeenActive === false) return; if (a.state !== 'running') a.resume?.().catch?.(() => {}); if (!this.song) this.buf[n] ? this.music(n, 1) : this.get(n);
   },
   duck(on) { if (this.mus) this.mus.gain.value = on ? .16 : .5 },
   mute(m) { this.muted = m; store.set('mute', m); if (this.ac) this.out.gain.value = m ? 0 : 1; $('bmute').classList.toggle('off', m) },
 };
+
+setInterval(() => Snd.keep(), 1000);
 
 // ---------- state ----------
 let mode = 'title', T = 0, cam = 0, roll = 1, stage = 0, skin = clamp(store.get('skin', 0), 0, SKINS.length - 1), st = 0, next = 0, phase = 'run', boss = null, score = 0, combo = 0, comboT = 0, kills = 0, shake = 0, stop = 0, cut = null, flash = 0, held = false, clicks = 0, touch = false, dropIn = 6, tuto = 0, endT = 0, shots = 0, heliT = 9, beams = 0, seenTalk = {};
@@ -95,12 +104,12 @@ const GY = 25; // height above the ground at which every shot travels, whatever 
 // how each outfit gets around: a broom, wings, a board, a rolling barrel, plain levitation or her own feet
 const lift = () => { const v = SKINS[skin].mv; return v === 'broom' ? 4 + sin(T * 3) * 2 : v === 'fly' ? 6 + sin(T * 9.4) * 2 : v === 'board' ? 4 + sin(T * 4) * .9 : v === 'float' ? 6 + sin(T * 2.2) * 2.4 : v === 'barrel' ? 18 : 0 };
 const tipX = () => PX + SKINS[skin].mz[0] * SK, tipY = () => P.y - lift() - SKINS[skin].mz[1] * SK, SK = .92;
-// the four difficulty levels. drop: the chance in % of each kind of card for a win, adding up to 100. ease: time between boss attacks, shot/fly: speed of shots in boss fights and before them, hp: boss health, foes: how busy a stage is, inv: safe seconds after a hit, heli: time between helicopters, pts: points
+// the four difficulty levels, set so that a robot player wins about 80, 70, 50 and under 40 of 100 boss fights. drop: the chance in % of each kind of card for a win, adding up to 100. ease: time between boss attacks, shot/fly: speed of shots in boss fights and before them, hp: boss health, foes: how busy a stage is, inv: safe seconds after a hit, heli: time between helicopters, pts: points. Only on the two hard levels: rage: boss health at which the second form starts (else half), pair: chance that a plain attack is followed by a second one, ult: the boss has an ultimate skill (2: it comes back, and big skills follow each other), hearts: fewer hearts in the crates
 const MODES = [
-  { n: 'Chill', e: 'Easy', d: 'Slower bosses, more drops. Points ×0.7', ease: 1.6, shot: .88, fly: .8, hp: .8, foes: .72, inv: 2.5, heli: .8, pts: .7, drop: { ultra: .5, legendary: 3, rare: 26.5, normal: 70 } },
-  { n: 'Fight', e: 'Normal', d: 'The way it is meant to be played. Points ×1', ease: 1.25, shot: 1.02, fly: .9, hp: 1, foes: 1, inv: 1.9, heli: 1, pts: 1, drop: { ultra: 1, legendary: 6, rare: 30, normal: 63 } },
-  { n: 'Strike', e: 'Hard', d: 'Fast, tough bosses. Points ×1.5', ease: .97, shot: 1.17, fly: 1.02, hp: 1.2, foes: 1.38, inv: 1.6, heli: 1.1, pts: 1.5, drop: { ultra: 2, legendary: 10, rare: 35, normal: 53 } },
-  { n: 'Perish', e: 'Maniac', d: 'No mercy, but the best cards. Points ×2', ease: .82, shot: 1.27, fly: 1.1, hp: 1.38, foes: 1.6, inv: 1.45, heli: 1.1, pts: 2, drop: { ultra: 5, legendary: 15, rare: 38, normal: 42 } },
+  { n: 'Chill', e: 'Easy', d: 'Slower bosses, more drops. Points ×0.7', ease: .85, shot: 1.21, fly: .8, hp: .94, foes: .72, inv: 1.7, heli: .8, pts: .7, drop: { ultra: .5, legendary: 3, rare: 26.5, normal: 70 } },
+  { n: 'Fight', e: 'Normal', d: 'The way it is meant to be played. Points ×1', ease: .82, shot: 1.28, fly: .9, hp: 1.06, foes: 1, inv: 1.5, heli: 1, pts: 1, drop: { ultra: 1, legendary: 6, rare: 30, normal: 63 } },
+  { n: 'Strike', e: 'Hard', d: 'Smarter bosses with an ultimate skill. Points ×1.5', ease: .66, shot: 1.38, fly: 1.02, hp: 1.23, foes: 1.38, inv: 1.25, heli: 1.1, pts: 1.5, rage: .65, pair: .58, ult: 1, drop: { ultra: 2, legendary: 10, rare: 35, normal: 53 } },
+  { n: 'Perish', e: 'Maniac', d: 'Furious bosses, but the best cards. Points ×2', ease: .62, shot: 1.41, fly: 1.1, hp: 1.36, foes: 1.6, inv: 1.22, heli: 1.1, pts: 2, rage: .75, pair: .75, ult: 2, hearts: .5, drop: { ultra: 5, legendary: 15, rare: 38, normal: 42 } },
 ];
 let lvl = MODES[store.get('mode', 1)] ? +store.get('mode', 1) : 1, M = MODES[lvl];
 const GRIT = [.94, .9, .7, .74, .98, 1.08, 1.08, .98, .82, .92], climb = (a, b) => a + (b - a) * stage / 9, grit = () => (GRIT[stage] || 1) * M.ease * climb(1.24, .82); // climb: from the first stage to the last, every stage is a step harder // time between a boss's attacks: lower is harder
@@ -283,9 +292,31 @@ const FORM = { prin: ['Rose Queen', '薔薇の女王'], gold: ['Holy Overdrive',
 // ends whatever skill the boss was in the middle of: back to its place, on its level, and the darkness fades in a second
 const settle = e => { if (e.dv) { e.lane = e.dv.l; e.x = homeX() } e.dv = null; e.jt = 0; e.y = lanes[e.lane]; e.dark = min(e.dark || 0, 1) };
 function change(e) { // half health: armour, clear screen, new form
-  settle(e); e.hp = e.mh * .5; e.raged = 1; e.armor = 2.6; e.m = -1; e.c = 1.5; e.ow = 0; e.sh = 1; e.hurtAcc = 0; eb = []; tel = []; for (const f of foes) if (!f.boss) { f.gone = 1; boom(f.x, f.y - 20, .6) }
+  settle(e); e.hp = e.mh * (M.rage || .5); e.raged = 1; e.armor = 2.6; e.m = -1; e.c = 1.5; e.ow = 0; e.sh = 1; e.hurtAcc = 0; eb = []; tel = []; for (const f of foes) if (!f.boss) { f.gone = 1; boom(f.x, f.y - 20, .6) }
   kick(10); Snd.play('bigboom', .7, .8); burst(e.x, e.y - 45, 40, bc(e), 220); { const l = rl(); drop(W * .7, lanes[l] - 26, l, P.hp < 4 || stage > 7 ? 'heart' : 'charge') }
   cut = { who: e.k, t: 0, en: FORM[e.k][0], jp: '第二形態　' + FORM[e.k][1], go: () => { imp = { t: .09, x: e.x, y: e.y - 44, c: RED }; kick(7); say(e.x - 30, e.y - 104, 'SECOND FORM', '#ff4d6d', 22) } };
+}
+// ---------- ultimate skills: only on the two hard levels, at a quarter of the boss's health ----------
+// Every one hits all three levels, but never all at the same moment: there is always one level to stand on.
+// w: two levels, the safe one moves a step. r / R: all three in a row, down or up. c: three hits where Shall stands. x: two levels, then at once the third
+const ULT = {
+  prin: ['Garden of Thorns', '千本薔薇', 'wwwx'], gold: ['Bonk of Heaven', '天罰の大鉄槌', 'rRx'], evilos: ['Moonlit Pack', '満月の狼群', 'cxc'], main: ['Nest of Fangs', '銀牙の巣', 'xwx'], kaleb: ['Masquerade of Nine', '九面の仮面舞踏', 'wxwx'],
+  aur: ['Fate Sealed', '運命封印', 'xxx'], math: ['Grand Finale', '終焉の大合奏', 'wwwwwx'], nyx: ['Thousand Axes', '千斧の嵐', 'rcRx'], dok: ['Doomsday Dose', '終末の処方', 'cxrx'], dra: ['World of Ice', '氷界終焉', 'xrwwRx'],
+};
+const blow = (e, l) => { acts.push({ l, t: 0, d: .82, k: e.k, s: rnd(9) }); tel.push({ y: l, t: 0, d: .7, kind: 'omen', from: e, go: () => { if (e.hp <= 0) return; tel.push({ y: l, t: 0, d: .34, kind: 'blow', from: e, art: 'u_' + e.k, c: bc(e) }); kick(6); Snd.play('boom', .4, .8 + l * .15) } }) };
+function ultimate(e) {
+  const u = ULT[e.k], q = M.ult > 1 ? .9 : 1; settle(e); eb = []; tel = []; acts = []; for (const f of foes) if (!f.boss) { f.gone = 1; boom(f.x, f.y - 20, .6) }
+  e.armor = 1; e.ow = 0; e.sh = 1.4; e.c = e.pk = e.mv = 9; kick(9); Snd.play('bigboom', .6, .7); $('hint').textContent = '';
+  cut = { who: e.k, t: 0, d: 1.5, en: u[0], jp: '奥義　' + u[1], go: () => {
+    imp = { t: .05, x: e.x, y: e.y - 44, c: bc(e) }; kick(8); say(e.x - 26, e.y - 108, 'ULTIMATE', '#ffd34d', 22); let t = .25, s = P.lane; const at = (l, w) => later(e, t + w, () => blow(e, l));
+    let t0 = 0; for (const k of u[2]) { t0++;
+      if (k === 'w') { s = clamp(s + pick(s === 1 ? [-1, 1] : s ? [-1] : [1]), 0, 2); but(s).forEach(l => at(l, 0)); t += .86 * q }
+      if (k === 'x') { s = clamp(s + pick(s === 1 ? [-1, 1] : s ? [-1] : [1]), 0, 2); but(s).forEach(l => at(l, 0)); at(s, .66 * q); const l = s; if (t0 === u[2].length) later(e, t + .66 * q + .8, () => { imp = { t: 0, x: PX + 120, y: lanes[l] - 28, c: bc(e) } }); s = s === 1 ? pick([0, 2]) : 1; t += 1.5 * q }
+      if (k === 'r' || k === 'R') { const o = k === 'r' ? [0, 1, 2] : [2, 1, 0]; o.forEach((l, i) => at(l, i * .46 * q)); s = o[1]; t += 1.75 * q }
+      if (k === 'c') { for (let i = 0; i < 3; i++) later(e, t + i * .52 * q, () => blow(e, P.lane)); t += 1.95 * q }
+    }
+    e.sh = t; e.ult = e.ul0 = t + 1.1; e.c = t + 1.5; e.pk = t + 1; e.mv = t + 1.2;
+  } };
 }
 const heal = (e, q) => { e.hp = min(e.mh, e.hp + e.mh * q); say(e.x, e.y - 110, '+HP', '#9dff6a', 14) };
 const bonk = (e, l, d) => tel.push({ y: l, t: 0, d, kind: 'hammer', c: YE, go: () => { if (e.hp <= 0) return; kick(9); Snd.play('bigboom', .5); say(PX + 44, lanes[l] - 52, 'BONK', '#ffd34d', 26); boom(PX + 10, lanes[l] - 10, 1.3); if (P.lane === l && P.hop < P.hd * .5) hurtMe('hammer'); shootAt(PX + 60, lanes[l] - 12, -230, { r: 5, c: YE }) } });
@@ -296,15 +327,16 @@ const HP = [940, 990, 1040, 1090, 1140, 1200, 1260, 1310, 1370, 1450];
 const homeX = () => W - (W < 340 ? 48 : 92);
 const fury3 = e => e.hp < e.mh * .25; // the last quarter: no more waiting between attacks
 function bossStep(e, dt) {
-  const rage = !!e.raged, home = homeX(); e.sh -= dt; e.ow -= dt; e.armor -= dt; e.dark = (e.dark || 0) - dt;
+  const rage = !!e.raged, home = homeX(); e.sh -= dt; e.ow -= dt; e.armor -= dt; e.dark = (e.dark || 0) - dt; e.ult = (e.ult || 0) - dt;
   if (e.dying) { e.t2 = (e.t2 || 0) + dt; e.dn = (e.dn || 0) - dt; if (e.dn < 0 && e.t2 < 1.5) { e.dn = .13; boom(e.x + rnd(-e.w, e.w) * .6, e.y - rnd(e.h), rnd(.5, 1), pick(['boom', 'pop'])); Snd.play('boom', .4); kick(5) } if (e.t2 > 1.9 && !e.done) { e.done = 1; won() } return }
   if (e.jt > 0) { e.jt -= dt; const q = clamp(1 - e.jt / .45, 0, 1); e.y = e.jy + (lanes[e.lane] - e.jy) * q - sin(q * PI) * 34; if (e.jt <= 0) { e.y = lanes[e.lane]; burst(e.x, e.y, 6, '220,210,255', 60) } }
   if (e.dv) { const d = e.dv, q = (d.t += dt); if (q < .45) { e.y += (lanes[d.l] - e.y) * dt * 9; e.x = home } else if (q < .95) { e.y = lanes[d.l]; e.x = home + sin(q * 70) * 2 } else if (q < 1.35) e.x = home - (home - PX + 60) * ((q - .95) / .4) ** 1.5; else if (q < 1.4) { e.x = W + 90; e.lane = d.l } else if (q < 2) e.x = W + 90 - (W + 90 - home) * ((q - 1.4) / .6); else { e.dv = null; e.x = home; e.y = lanes[e.lane] } return }
   e.x += (home + sin(e.t * 1.1) * 5 - e.x) * dt * 5; if (e.t < 1) return;
   e.c -= dt; if ((e.pk = (e.pk ?? 1.2) - dt) < 0 && !(e.dark > 0)) { e.pk = ((rage ? .86 : 1.06) - .2 * hard()) * grit(); if (!(e.sh > .4)) e.sh = .25; aimed(e.x - 36, my(e), 150, 0, { c: bc(e), r: 5 }) } // never a free second
   if (e.c < 0) {
-    const list = (rage ? FORM2 : MOVES)[e.k], i = e.m = ((e.m ?? -1) + 1) % list.length, m = list[i]; e.c = ((rage ? 1.55 : 2.05) - .6 * hard()) * grit() - (fury3(e) ? .2 : 0) + (stage > 7 ? .2 : 0);
-    if (Array.isArray(m)) { e.c += rage ? 3 + .3 * hard() : 1.5 + .3 * hard(); cut = { who: e.k, t: 0, en: m[0], jp: m[1], go: () => { e.sh = 1.2; imp = { t: .09, x: e.x, y: e.y - 44, c: bc(e) }; kick(5); m[2](e, rage) } }; Snd.play('warn', .45, .8); $('hint').textContent = '' } else { e.sh = .6; if (rage) e.c += 1.5; m(e, rage) }
+    if (M.ult > 1 && e.last && (e.un = (e.un || 0) + 1) % 3 === 0) return ultimate(e);
+    let list = (rage ? FORM2 : MOVES)[e.k]; if (M.ult > 1 && e.last) list = list.filter(Array.isArray); const i = e.m = ((e.m ?? -1) + 1) % list.length, m = list[i]; e.c = ((rage ? 1.55 : 2.05) - .6 * hard()) * grit() - (fury3(e) ? .2 : 0) + (stage > 7 ? .2 : 0);
+    if (Array.isArray(m)) { e.c += rage ? 3 + .3 * hard() : 1.5 + .3 * hard(); cut = { who: e.k, t: 0, en: m[0], jp: m[1], go: () => { e.sh = 1.2; imp = { t: .09, x: e.x, y: e.y - 44, c: bc(e) }; kick(5); m[2](e, rage) } }; Snd.play('warn', .45, .8); $('hint').textContent = '' } else { e.sh = .6; if (rage) e.c += 1.5; m(e, rage); if (Math.random() < M.pair) later(e, .85, () => { const l = P.lane; line(l, e, .7, () => [230, 270, 310].forEach(v => lob(e, l, v, { r: 5 }))) }) }
     e.mv = (rage ? .4 : .5) * e.c;
   }
   if ((e.mv = (e.mv ?? 1) - dt) < 0 && !(e.jt > 0) && !tel.some(t => t.from === e)) { e.mv = 99; const o = but(e.lane); e.lane = Math.random() < .55 && P.lane !== e.lane ? P.lane : pick(o); e.jy = e.y; e.jt = .45; Snd.play('jump', .2, .7) }
@@ -312,10 +344,11 @@ function bossStep(e, dt) {
 function hurtFoe(e, d) {
   if (e.hp <= 0 || e.gone || e.x > W + 30 && !e.boss || e.armor > 0) return; e.hp -= d * (B.fury > 0 ? 2 : 1); e.hit = .07;
   if (e.boss && (e.hurtAcc = (e.hurtAcc || 0) + d) > e.mh * .1) { e.hurtAcc = 0; if (!(e.sh > 0)) e.ow = .32 }
-  if (e.boss && !e.raged && e.hp <= e.mh * .5) return change(e);
+  if (e.boss && !e.raged && e.hp <= e.mh * (M.rage || .5)) return change(e);
+  if (e.boss && !e.last && fury3(e) && M.ult) { e.last = 1; e.hp = max(e.hp, e.mh * .2); { const l = rl(); drop(W * .7, lanes[l] - 26, l, P.hp < 4 ? 'heart' : 'charge') } return ultimate(e) }
   if (e.boss && !e.last && fury3(e) && e.hp > 0) { e.last = 1; e.c = .3; { const l = rl(); drop(W * .7, lanes[l] - 26, l, P.hp < 4 ? 'heart' : 'charge') } say(e.x, e.y - 112, e.k === 'dra' ? 'FINAL HOUR' : e.k === 'dok' ? 'NO CURE' : 'LAST STAND', '#c9b0ff', 22); kick(9); for (const l of but(P.lane)) laser(l, e, .8, .4, BOSSES[e.k].c) }
   if (e.hp > 0) return;
-  if (e.boss) { settle(e); e.dying = 1; eb = []; tel = []; imp = { t: 0, x: e.x, y: e.y - 44, c: bc(e), e }; words.push({ x: W * .5, y: H * .4, t: 0, v: .55, s: '撃破!', c: '#ffd34d', z: 58, r: -.08 }); kick(14); if (cut && !cut.me) cut = null; for (const f of foes) if (f !== e) { f.gone = 1; boom(f.x, f.y - 20) } add(e.pts); Snd.play('bigboom', .8); stop = .34; for (const k in B) B[k] = min(B[k], .1); return }
+  if (e.boss) { settle(e); e.dying = 1; e.ult = 0; eb = []; tel = []; acts = []; imp = { t: 0, x: e.x, y: e.y - 44, c: bc(e), e }; words.push({ x: W * .5, y: H * .4, t: 0, v: .55, s: '撃破!', c: '#ffd34d', z: 58, r: -.08 }); kick(14); if (cut && !cut.me) cut = null; for (const f of foes) if (f !== e) { f.gone = 1; boom(f.x, f.y - 20) } add(e.pts); Snd.play('bigboom', .8); stop = .34; for (const k in B) B[k] = min(B[k], .1); return }
   e.gone = 1; const m = e.fly ? e.y : e.y - e.h / 2, big = e.mh > 30;
   if (e.k === 'bomb') { boom(e.x, m, 2.2); Snd.play('bigboom', .6); kick(8); for (const f of foes) if (f !== e && hypot(f.x - e.x, f.y - e.y) < 120) hurtFoe(f, 12); add(e.pts); return }
   boom(e.x, m, big ? 1.1 : .62, pick(['boom', 'pop'])); Snd.play(big ? 'bigboom' : 'boom', big ? .6 : .4, rnd(.9, 1.2)); kick(big ? 7 : 2); stop = big ? .06 : .015;
@@ -329,7 +362,7 @@ const pts = p => Math.round(p * M.pts), add = p => { score += pts(p * min(8, 1 +
 const ITEM = { // colour, word
   heart: [PK, 'HP +1'], power: [YE, 'Stronger shots'], charge: [CY, 'Skill +1'], shield: ['150,200,255', 'Shield'], fury: ['255,120,40', 'Double damage'], clover: [GR, ''],
 };
-function which() { const o = [['charge', 4], ['power', P.gun < 5 ? 3 : 0], ['heart', P.hp < 3 ? 5 : P.hp < 5 ? 2 : 0], ['shield', P.shield ? 0 : 2], ['fury', 2], ['clover', 2]]; let r = rnd(o.reduce((s, x) => s + x[1], 0)); return (o.find(x => (r -= x[1]) < 0) || o[0])[0] }
+function which() { const o = [['charge', 4], ['power', P.gun < 5 ? 3 : 0], ['heart', (P.hp < 3 ? 5 : P.hp < 5 ? 2 : 0) * (M.hearts || 1)], ['shield', P.shield ? 0 : 2], ['fury', 2], ['clover', 2]]; let r = rnd(o.reduce((s, x) => s + x[1], 0)); return (o.find(x => (r -= x[1]) < 0) || o[0])[0] }
 const drop = (x, y, l, k = which(), chute = 0) => items.push({ x, y, l, k, t: 0, chute });
 function take(i) {
   let k = i.k; if (k === 'clover') { k = pick(['heart', 'power', 'charge', 'shield', 'fury', 'trick']); if (k === 'trick') { say(PX + 30, P.y - 78, 'Prank!', '#ff7a9c', 20); Snd.play('hurt', .4, 1.4); for (const l of but(P.lane)) warn('broom', l, l * .2); return } say(PX + 30, P.y - 94, 'Lucky', '#8dffb0', 15) }
@@ -383,7 +416,7 @@ function powers(dt) {
 for (const n of ['slash']) B[n] = 0;
 // every jump she chooses starts with a flash step: nothing can hit her for a moment, then it has to recharge
 const GL = .18; // how long an afterimage lives, in seconds
-const EV = .2, ER = .62, EARLY = { line: 1, warn: 1, hammer: 1, aim: 1 }; // seconds; warnings show this much sooner than the attack needs
+const EV = .2, ER = .62, EARLY = { omen: 1, line: 1, warn: 1, hammer: 1, aim: 1 }; // seconds; warnings show this much sooner than the attack needs
 function dodge() { if (P.er > 0) return; P.ev = EV; P.er = ER; P.gt = 0; Snd.play('jump', .3, 1.7); for (let i = 0; i < 5; i++) parts.push({ x: PX + rnd(-10, 10), y: P.y - rnd(8, 46), vx: -rnd(120, 260), vy: rnd(-12, 12), t: 0, d: .22, c: pick([SKINS[skin].c, '255,255,255']), z: rnd(1.4, 2.6), g: 0 }) }
 function hopTo(l) { if (l === P.lane) return; P.up = l < P.lane; P.fy = P.y; P.hd = .17 + .05 * abs(l - P.lane); P.lane = l; P.ty = lanes[l]; P.hop = P.hd; P.leap = 0; Snd.play('jump', .22); dust(PX, P.fy, 5) }
 function leap() { P.up = true; P.fy = P.y; P.ty = lanes[P.lane]; P.hop = P.hd = .4; P.leap = P.lane ? 30 : 20; Snd.play('jump', .22); dust(PX, P.fy, 5) } // no platform up there: up and back down
@@ -415,7 +448,7 @@ function meStep(dt) {
 const pose = () => P.dead || P.ow > 0 ? 11 : P.hop > 0 ? (P.up ? (P.hop > P.hd * .5 ? 8 : 9) : 10) : P.cast > 0 && !(roll > .25 && SKINS[skin].mv === 'run') ? (P.cast > .09 ? 18 : 19) : SKINS[skin].mv === 'fly' ? T * 12 % 8 : roll > .25 ? T * 13 % 8 : 12 + T * 7 % 6;
 
 // ---------- flow ----------
-function reset() { boss = null; segs = []; decor = []; foes = []; bul = []; eb = []; fx = []; parts = []; items = []; tel = []; ghosts = []; words = []; helis = []; bolts = []; saws = []; for (const k in B) B[k] = 0; cut = null; imp = null; combo = 0; stop = 0; roll = 1; cam = 0; made = [140, 60, -100]; clicks = 0; held = false; P.dead = 0; P.hop = 0; P.shield = 0; P.ow = 0; P.ev = P.er = P.tap = P.leap = 0; P.lane = P.want = 2 }
+function reset() { boss = null; segs = []; decor = []; foes = []; bul = []; eb = []; fx = []; parts = []; items = []; tel = []; acts = []; ghosts = []; words = []; helis = []; bolts = []; saws = []; for (const k in B) B[k] = 0; cut = null; imp = null; combo = 0; stop = 0; roll = 1; cam = 0; made = [140, 60, -100]; clicks = 0; held = false; P.dead = 0; P.hop = 0; P.shield = 0; P.ow = 0; P.ev = P.er = P.tap = P.leap = 0; P.lane = P.want = 2 }
 async function begin(s, fresh, atBoss) {
   mode = 'load'; $('load').hidden = false; show(); const bar = $('load').querySelector('i'); bar.style.width = '0';
   const all = [...COMMON, ...skinPics(skin), ...stagePics(s)]; let n = 0;
@@ -596,7 +629,7 @@ function step(dt0) {
   cam += SPEED * dt * roll; build(); director(dt); if (mode !== 'play') return; meStep(dt0); powers(dt0);
   for (const e of [...foes]) { if (e.boss && phase !== 'boss' && phase !== 'clear') { e.f += dt * 10; continue } if (fz || e.dying || e.dv && e.dv.t >= 1.35) foeStep(e, fz || dt); else e.hit -= dt; if (!e.gone && !e.dying && P.ev <= 0) { if (abs(e.x - PX) < e.w / 2 && abs(mid(e) - (P.y - 26)) < e.h / 2 + 2 && (!e.boss || e.dv)) { if (e.k === 'bomb') { e.gone = 1; boom(e.x, e.y - 14, 1.6); Snd.play('bigboom', .6); hurtMe('bomb') } else { hurtMe('touch ' + e.k); if (!e.boss && e.mh < 14) hurtFoe(e, 99) } } } }
   foes = foes.filter(e => !e.gone && (e.boss || e.x > -90));
-  for (const t of [...tel]) { if (t.from && t.from.dying) { t.x = 1; continue } t.t += fz; if (t.t >= 0 && !t.s) { t.s = 1; if (EARLY[t.kind]) t.d += .12; if (t.kind === 'warn') Snd.play('warn', .3) } if ((t.kind === 'laser' || t.kind === 'cloud' && t.t > .25) && t.t < t.d - .05 && abs(P.y - lanes[t.y]) < 20) hurtMe(t.kind); if (t.t > t.d) { t.x = 1; t.go?.() } } tel = tel.filter(t => !t.x);
+  for (const t of [...tel]) { if (t.from && t.from.dying) { t.x = 1; continue } t.t += fz; if (t.t >= 0 && !t.s) { t.s = 1; if (EARLY[t.kind]) t.d += .12; if (t.kind === 'warn') Snd.play('warn', .3) } if ((t.kind === 'laser' || t.kind === 'blow' || t.kind === 'cloud' && t.t > .25) && t.t < t.d - (t.kind === 'blow' ? .12 : .05) && abs(P.y - lanes[t.y]) < 20) hurtMe(t.kind); if (t.t > t.d) { t.x = 1; t.go?.() } } tel = tel.filter(t => !t.x); for (const a of acts) a.t += fz; acts = acts.filter(a => a.t < a.d + .64);
   const bd = max(dt, dt0 * .8);
   for (const b of bul) { b.t += bd; if (b.seek) { let q = null, m = 1e9; for (const e of foesNow()) { const d = hypot(e.x - b.x, mid(e) - b.y); if (d < m && e.x > PX) { m = d; q = e } } if (q) { const a = atan2(mid(q) - b.y, q.x - b.x), k = min(1, bd * 9); b.vx += (cos(a) * 430 - b.vx) * k; b.vy += (sin(a) * 430 - b.vy) * k } } b.x += b.vx * bd; b.y += b.vy * bd;
     for (const e of foes) { if (e.gone || e.dying) continue; if (abs(b.x - e.x) < e.w / 2 + 6 && abs(b.y - mid(e)) < e.h / 2 + 4) { b.x2 = 1; hurtFoe(e, b.d); burst(b.x, b.y, 2, PK, 70); break } }
@@ -694,7 +727,7 @@ function drawShot(b) {
 function spirit(b) { // patronus: a shining beast that crosses a whole level
   const d = b.g === 'dragon', im = IMG['spirit_' + b.g + '.webp']; glow(b.c, 0, 0, 80, .8); g.globalCompositeOperation = 'lighter'; if (im) { const w = d ? 140 : 118, h = w * im.height / im.width; for (let i = 2; i >= 0; i--) { g.globalAlpha = i ? .25 : 1; g.save(); g.translate(i * 22, 0); g.scale(-1, 1 + sin(b.t * 12) * .06); g.drawImage(im, -w * .62, -h * .56, w, h); g.restore() } } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' }
 // the danger sign: a small red and yellow triangle next to Shall, on each level that is about to be hit. It pulses softly, no blinking
-const DANGER = { line: 1, warn: 1, aim: 1, rune: 1, hammer: 1, back: 1 }; let signPic = null;
+const DANGER = { omen: 1, line: 1, warn: 1, aim: 1, rune: 1, hammer: 1, back: 1 }; let signPic = null;
 function sign(a = '#e3122f', b = '#ffd21f') {
   const c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d'), tri = r => { x.beginPath(); x.moveTo(0, -r); x.lineTo(r * .98, r * .74); x.lineTo(-r * .98, r * .74); x.closePath() }; x.translate(96, 104); x.lineJoin = 'round';
   tri(62); x.strokeStyle = INK; x.lineWidth = 44; x.stroke(); x.strokeStyle = a; x.lineWidth = 28; x.stroke(); x.fillStyle = a; x.fill(); tri(40); x.strokeStyle = x.fillStyle = b; x.lineWidth = 12; x.stroke(); x.fill();
@@ -706,6 +739,96 @@ function danger() {
     let m = null; for (const t of tel) if (DANGER[t.kind] && t.y === l && t.t >= 0 && !(t.from && t.from.dying) && (t.kind === 'back' || t.left ? 1 : 0) === side && (!m || t.t > m.t)) m = t; if (!m) continue;
     const z = 23 * (.7 + .3 * ease(m.t * 7)), x = side ? max(16, PX - 44) : PX + 52, y = lanes[l] - 28; g.globalAlpha = min(1, m.t * 9) * (.86 + .14 * s); g.drawImage(signPic, x - z / 2, y - z / 2, z, z); g.globalAlpha = 1;
   }
+}
+// ---------- the ultimate skills, drawn: every boss has a scene of their own ----------
+// An act is one hit on one level. p runs from 0 to 1 while it builds up, b is the time in seconds since it struck (it hurts for the first .22), then it falls apart.
+const hs = (i, s = 0) => { const v = sin(i * 91.7 + s * 47.3 + 3.1) * 9973.1; return v - floor(v) }, pop = q => { q = clamp(q, 0, 1) - 1; return 1 + 2.9 * q ** 3 + 1.9 * q * q };
+const ring1 = (x, y, r, w, col, sq = 1) => { // a shock ring like a brush stroke: thick on one side, thin on the other, torn open in places
+  if (r <= 0 || w <= 0) return; g.save(); g.translate(x, y); g.scale(1, sq); g.rotate(x * .7 + floor(T * 12) * .9); for (const [k, c2] of w > 3 ? [[1.5, INK], [1, col]] : [[1, col]]) { g.fillStyle = c2; for (const [a0, a1, m] of [[0, 2.7, 1], [2.95, 4.4, .6], [4.6, 6.1, .8]]) { g.beginPath(); for (let i = 0; i <= 12; i++) { const a = a0 + (a1 - a0) * i / 12, q = r + sin(i / 12 * PI) * w * m * k * .6; g.lineTo(cos(a) * q, sin(a) * q) } for (let i = 12; i >= 0; i--) { const a = a0 + (a1 - a0) * i / 12, q = r - sin(i / 12 * PI) * w * m * k * .6; g.lineTo(cos(a) * q, sin(a) * q) } g.fill() } } g.restore() };
+const inkPoly = (P, col, lw = 2.4) => { g.beginPath(); for (const [x, y] of P) g.lineTo(x, y); g.closePath(); g.strokeStyle = INK; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke(); g.fillStyle = col; g.fill() };
+function crescent(x, y, r, a0, a1, w, c, al = 1) { // a brush-like sword arc: ink edge, colour, white heart, thin at both ends
+  g.save(); g.globalAlpha *= al; for (const [k, col] of [[1.35, INK], [1, `rgb(${c})`], [.45, '#fff']]) { g.fillStyle = col; g.beginPath(); for (let i = 0; i <= 14; i++) { const t = i / 14, a = a0 + (a1 - a0) * t, q = r + sin(t * PI) * w * k * .5; g.lineTo(x + cos(a) * q, y + sin(a) * q) } for (let i = 14; i >= 0; i--) { const t = i / 14, a = a0 + (a1 - a0) * t, q = r - sin(t * PI) * w * k * .5; g.lineTo(x + cos(a) * q, y + sin(a) * q) } g.fill() } g.restore();
+}
+const petal = (x, y, s, r, col) => { g.save(); g.translate(x, y); g.rotate(r); g.scale(1, .35 + .65 * abs(sin(r * 1.7))); g.fillStyle = col; g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(-s * .2, -s * .9, s, -s * .15); g.lineTo(s * .7, 0); g.lineTo(s, s * .15); g.quadraticCurveTo(-s * .2, s * .9, -s, 0); g.fill(); g.restore() };
+const flake = (x, y, r, a, lw, col) => { g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 6; i++) { g.rotate(PI / 3); g.moveTo(0, 0); g.lineTo(r, 0); for (const k of [.45, .72]) { g.moveTo(r * k, 0); g.lineTo(r * (k + .2), r * .2); g.moveTo(r * k, 0); g.lineTo(r * (k + .2), -r * .2) } } g.stroke(); g.restore() };
+const spark = (x, y, n, c, b, v, s) => { g.lineCap = 'round'; for (let i = 0; i < n; i++) { const a = -PI * hs(i, s), d = v * (.4 + hs(i, s + 1)) * b * (1.7 - b), X = x + cos(a) * d, Y = y + sin(a) * d + 160 * b * b; g.strokeStyle = i % 3 ? `rgb(${c})` : '#fff'; g.lineWidth = 1 + 1.6 * hs(i, s + 2); g.beginPath(); g.moveTo(X, Y); g.lineTo(X - cos(a) * 9 * (1 - b), Y - sin(a) * 9 * (1 - b)); g.stroke() } };
+const zap = (x, y0, y1, c, s) => { const P = []; for (let i = 0; i <= 8; i++) P.push([x + (i === 8 ? 0 : (jit(i * 5 + s * 17) - .5) * 38), y0 + (y1 - y0) * i / 8]); g.lineJoin = 'miter'; for (const [w, col] of [[9, INK], [5.4, `rgb(${c})`], [2, '#fff']]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (const [u, v] of P) g.lineTo(u, v); g.stroke() } };
+const ACT = {
+  // vines creep in along the floor, buds swell, giant roses burst open and the petals storm away
+  prin(F, L, p, b, o, s) {
+    const n = 5, reach = b < 0 ? L * (1 - ease(p * 1.1)) : 0, vy = (x, k) => F - 8 - sin(x * .06 + k * 2.4 + s) * 7 - k * 3; g.globalAlpha = o; g.lineCap = g.lineJoin = 'round';
+    for (const k of [0, 1]) for (const [w, col] of [[7.5, INK], [4.4, k ? '#1f7a4a' : '#35b56a'], [1.2, '#b8ffd0']]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (let x = L; x >= reach; x -= 7) g.lineTo(x, vy(x, k) - (w < 2 ? 1.4 : 0)); g.stroke() }
+    for (let i = 0; i < L / 17; i++) { const x = L - i * 17; if (x < reach) break; const y = vy(x, i % 2), u = i % 3 ? -1 : 1; inkPoly([[x - 4, y], [x - 7, y + 10 * u], [x + 3, y]], '#d8ffc0', 1.8) }
+    for (let i = 0; i < n; i++) { const x = L - (i + .5) * L / n, big = i % 2 ? 56 : 80, h = i % 2 ? 22 : 36; if (b < 0) { const q = clamp((p - .35 - i * .09) * 3, 0, 1); if (q) pic('u_rose', x, F - 12 - h * .4 * q, 15 * q + 2 * sin(T * 30 + i) * q, { rot: i }); continue }
+      const q = pop(b / .13 - i * .1), z = big * q * (.55 + .45 * o); g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.moveTo(x, F - 4); g.quadraticCurveTo(x + 9, F - h * .5, x, F - h); g.stroke(); g.strokeStyle = '#35b56a'; g.lineWidth = 3.2; g.stroke(); ring1(x, F - h, 20 + 210 * b, 7 * (1 - b * 4), 'rgba(255,190,225,.9)'); pic('u_rose', x, F - h, z, { rot: (1 - min(1, b * 6)) * 2.2 + sin(i) * .3 }) }
+    if (b >= 0) for (let i = 0; i < 11; i++) { const x = L * (i + .5) / 11, q = pop(b / .09 - (10 - i) * .03) * o, h = (34 + 30 * hs(i, s)) * q, u = (hs(i, 7) - .5) * 26; if (q > 0) { inkPoly([[x - 5, F + 2], [x + u, F - h], [x + 5, F + 2]], '#1f8a50'); g.fillStyle = '#b8ffd0'; g.beginPath(); g.moveTo(x - 2, F); g.lineTo(x + u, F - h); g.lineTo(x, F); g.fill() } }
+    if (b >= 0) for (let i = 0; i < 34; i++) { const x = hs(i, s) * L - 120 * b, a = hs(i, s + 3); petal(x + sin(b * 9 + i) * 8, F - 30 - (130 * a + 20) * b * (1.6 - b) + 60 * b * b, 3.4 + 4 * hs(i, 5), b * 9 + i, i % 3 ? '#ff6aa8' : '#ffd3e6') } },
+  // a pillar of light opens in the sky, one colossal hammer comes down and the floor breaks open in both directions
+  gold(F, L, p, b, o, s) {
+    const x = L * .46, fall = clamp((p - .84) / .16, 0, 1) ** 2, w = b < 0 ? 10 + 60 * p : 70 + 90 * min(1, b * 9), G = g.createLinearGradient(x - w, 0, x + w, 0); G.addColorStop(0, 'rgba(255,200,60,0)'); G.addColorStop(.5, `rgba(255,240,170,${(b < 0 ? .5 * p : .85) * o})`); G.addColorStop(1, 'rgba(255,200,60,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = G; g.fillRect(x - w, -9, w * 2, F + 9); g.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 10; i++) { const q = (T * 1.4 + hs(i)) % 1; g.fillStyle = `rgba(255,236,160,${(1 - q) * o * .9})`; g.fillRect(x + (hs(i, 2) - .5) * 80, F - 170 * q, 2, 10) }
+    if (b >= 0) { for (let i = -9; i <= 9; i++) { if (!i) continue; const X = x + i * L / 17 + hs(i, 4) * 8, d = abs(i) * .011, q = pop((b - d) / .08) * (b > d ? 1 : 0) * o, h = (44 - abs(i) * 2.1) * (.7 + .5 * hs(i, s)); if (X < -10 || X > L + 20 || !q) continue; const k = i > 0 ? 1 : -1; inkPoly([[X - 9, F + 3], [X + 10 * k - 3, F - h * q], [X + 11, F + 3]], i % 2 ? '#8a5a34' : '#b57c42'); g.fillStyle = '#ffe28a'; g.beginPath(); g.moveTo(X - 3, F + 2); g.lineTo(X + 10 * k - 3, F - h * q); g.lineTo(X + 3, F + 2); g.fill() }
+      ring1(x, F - 4, 30 + 620 * b, 12 * (1 - b * 3), 'rgba(255,244,190,.95)', .16); ring1(x, F - 20, 20 + 330 * b, 9 * (1 - b * 4), '#fff', .8); spark(x, F - 8, 22, '255,214,90', b, 330, s) }
+    if (p > .3 || b >= 0) { const up = b < 0 ? ease((p - .3) * 2.2) : 1, y = b < 0 ? (F - 190 + 40 * (1 - up)) * (1 - fall) + (F + 4) * fall : F + 4, sh = b > 0 && b < .14 ? (jit(3) - .5) * 5 : 0; pic('u_gold', x + sh, y, 128, { ay: 1, a: (b < 0 ? up : 1) * o, rot: b < 0 ? (1 - fall) * .5 * sin(min(1, p * 1.4) * PI * .5) : -.05 }); if (fall > 0 && b < 0) for (let i = 0; i < 7; i++) { g.fillStyle = 'rgba(255,250,215,.8)'; g.fillRect(x - 52 + i * 17, y - 210 - 40 * hs(i), 2.4, 90) } } },
+  // eyes light up in the dark, two wolves leap the whole level and their claws tear it open
+  evilos(F, L, p, b, o, s) {
+    const G = g.createLinearGradient(0, F - 60, 0, F); G.addColorStop(0, 'rgba(10,6,26,0)'); G.addColorStop(1, `rgba(10,6,26,${.85 * (b < 0 ? p : o)})`); g.fillStyle = G; g.fillRect(-9, F - 60, L + 20, 62);
+    if (b < 0) for (let i = 0; i < 4; i++) { const x = L * (.9 - i * .24), y = F - 22 - 9 * hs(i, s), q = clamp((p - i * .13) * 5, 0, 1) * (floor(T * 7 + i * 3) % 9 ? 1 : .1); glow('120,255,120', x, y, 20 * q, .8); for (const k of [-5, 5]) inkPoly([[x + k - 5, y - 1 - (k < 0 ? 2 : -2) * -1], [x + k + 4, y - 3 * q], [x + k + 3, y + 2.6 * q]], '#c8ff8a', 1.4) }
+    else { for (const [i, d] of [[0, .05], [1, .1], [2, .15]]) { const q = clamp((b - d) / .07, 0, 1), x = L * (.8 - i * .3); if (!q) continue; for (const k of [0, 1, 2]) { const a0 = PI * (i % 2 ? .74 : .7); crescent(x + 78 - k * 20, F - 30 + (i % 2 ? 5 : -5) * (k - 1), 72, a0, a0 + PI * .56 * q, (17 - k * 2) * min(1, .25 + o), '255,130,40', min(1, o * 1.3)) } spark(x, F - 26, 8, '255,170,60', b - d, 240, i + s) }
+      for (const [d, y, z] of [[0, 34, 128], [.09, 26, 104]]) { const q = (b - d) / .3; if (q <= 0 || q > 1.15) continue; const x = L + 40 - (L + 190) * q, Y = F - y - sin(q * PI) * 20; for (let k = 3; k >= 0; k--) pic('e_wolf', x + k * 24, Y + k * 2, z, { a: k ? .2 : 1, rot: (q - .5) * -.35 }); g.fillStyle = '#ffb040'; for (let k = 0; k < 5; k++) g.fillRect(x + 50 + 40 * hs(k), Y - 20 + k * 9, 60, 1.6) } } },
+  // magic circles open in the floor, silver serpents shoot up out of them, snap and sink back
+  main(F, L, p, b, o, s) {
+    const n = 4; for (let i = 0; i < n; i++) { const x = L - (i + .5) * L / n, q = b < 0 ? ease((p - i * .08) * 1.8) : o; sigil(x, F - 2, 36 * q, '190,110,255', .95, .3, 3); g.globalCompositeOperation = 'lighter'; const G = g.createLinearGradient(0, F - 70, 0, F); G.addColorStop(0, 'rgba(170,80,255,0)'); G.addColorStop(1, `rgba(190,110,255,${.5 * q})`); g.fillStyle = G; g.fillRect(x - 26 * q, F - 70, 52 * q, 70); g.globalCompositeOperation = 'source-over';
+      if (b < 0) { for (let k = 0; k < 4; k++) { const u = (T * 1.7 + hs(k, i)) % 1; g.fillStyle = `rgba(230,190,255,${q * (1 - u)})`; g.fillRect(x - 22 + 44 * hs(k, i + 4), F - 60 * u, 2, 7) } continue }
+      const up = pop((b - i * .025) / .12) * (b > i * .025 ? 1 : 0), down = clamp((b - .3) / .3, 0, 1) ** 2, bite = clamp((b - .07 - i * .025) / .09, 0, 1), z = i % 2 ? 72 : 88; g.save(); g.beginPath(); g.rect(x - 90, F - 150, 180, 151); g.clip(); pic('u_main', x - 14 * sin(bite * PI) + 4, F + 12 + 108 * (1 - up + down), z, { ay: 1, rot: -.34 * sin(bite * PI) + sin(T * 13 + i) * .03, fx: 0 }); g.restore(); ring1(x, F - 2, 20 + 180 * b, 5 * (1 - b * 3), 'rgba(235,200,255,.9)', .3); if (bite > 0 && bite < 1) crescent(x - 34, F - 58, 24, 2.2, 4.3, 9, '220,150,255', 1); spark(x - 24, F - 40, 5, '200,120,255', max(0, b - .07), 190, i + s) } },
+  // the masks leave him one by one, take their places, laugh, and go up in pillars of blue fire
+  kaleb(F, L, p, b, o, s) {
+    const n = 5; for (let i = 0; i < n; i++) { const X = L - (i + .5) * L / n, q = ease((p - i * .07) * 1.7), x = b < 0 ? (L + 40) * (1 - q) + X * q : X, y0 = F - 36 - sin(T * 4 + i * 1.7) * 4, y = b < 0 ? (lanes[1] - 60) * (1 - q) + y0 * q - sin(q * PI) * 34 : y0 - 30 * min(1, b * 6);
+      if (b >= 0) { const f = pop((b - i * .02) / .11) * (b > i * .02 ? 1 : 0), z = i % 2 ? 62 : 78, thin = b < .24 ? 1 : max(0, o); g.globalCompositeOperation = 'lighter'; glow('60,130,255', x, F - 30, 62 * thin, .7); g.globalCompositeOperation = 'source-over'; pic('e_pillar', x, F + 5, z * (.35 + .65 * thin), { ay: 1, sy: f * (1 + .1 * jit(i + 4)) * (.72 + .28 * thin), fx: floor(T * 12 + i) % 2, a: min(1, o * 1.6) }); ring1(x, F - 1, 14 + 170 * b, 6 * (1 - b * 3), 'rgba(170,215,255,.95)', .26) }
+      if (b < .3) { if (b < 0) glow('90,160,255', x, y, 26, .5 * q); pic('u_mask', x + (b >= 0 ? (jit(i) - .5) * 5 : 0), y, 34 + (b >= 0 ? 22 * min(1, b * 7) : 0), { a: b < 0 ? min(1, p * 5) : 1 - b / .3, rot: b < 0 ? (1 - q) * 5 + sin(T * 5 + i) * .12 : 0 }) } }
+    if (b >= 0) for (let i = 0; i < 20; i++) { const u = b * (1.2 + hs(i)); g.fillStyle = `rgba(${i % 2 ? '150,210,255' : '255,255,255'},${o})`; g.fillRect(hs(i, s) * L + sin(b * 14 + i) * 6, F - 20 - 110 * u, 2.4, 2.4 + 4 * hs(i, 2)) } },
+  // one enormous eye opens inside the level, looks at her, and the air itself breaks like glass
+  aur(F, L, p, b, o, s) {
+    const y = F - 32, x = L * .55, open = b < 0 ? ease((p - .15) * 1.5) * (abs(p - .55) < .035 ? .12 : 1) : 1, w = 96, h = 33 * open, eye = () => { g.beginPath(); g.moveTo(x - w, y + 4); g.quadraticCurveTo(x - w * .25, y - h * 1.9, x + w, y - 3); g.quadraticCurveTo(x + w * .15, y + h * 1.7, x - w, y + 4) };
+    if (b < .1) { g.globalAlpha = min(1, p * 4); g.save(); eye(); { const G = g.createLinearGradient(0, y - 34, 0, y + 30); G.addColorStop(0, '#8f86c4'); G.addColorStop(.45, '#f1ecff'); G.addColorStop(1, '#c9b8ee'); g.fillStyle = G } g.fill(); g.clip(); const lx = x - 26 * ease(p * 1.4) + (b >= 0 ? jit(1) * 4 : 0), r = b < 0 ? 33 - 4 * p : 40; for (const k of [0, 1]) { g.fillStyle = k ? '#2a7aff' : '#ff2a4e'; g.beginPath(); g.arc(lx, y, r, k ? -PI / 2 : PI / 2, k ? PI / 2 : PI * 1.5); g.fill() } g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.arc(lx, y, r, 0, 7); g.stroke(); g.lineWidth = 1.2; g.strokeStyle = 'rgba(255,255,255,.75)'; g.beginPath(); for (let i = 0; i < 24; i++) { const a = i * PI / 12 + T; g.moveTo(lx + cos(a) * r * .5, y + sin(a) * r * .5); g.lineTo(lx + cos(a) * r * .88, y + sin(a) * r * .88) } g.stroke(); g.fillStyle = INK; g.beginPath(); g.ellipse(lx, y, b < 0 ? 8 - 4 * p : 11, 17, 0, 0, 7); g.fill(); disc(lx - 9, y - 9, 5, '#fff'); g.fillStyle = 'rgba(40,10,60,.35)'; g.fillRect(x - w, y - h * 1.2, w * 2, h * .5); g.restore();
+      g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.moveTo(x - w - 5, y + 7); g.quadraticCurveTo(x - w * .25, y - h * 1.9 - 3, x + w + 9, y - 7); g.stroke(); g.lineWidth = 2.6; g.beginPath(); g.moveTo(x - w, y + 4); g.quadraticCurveTo(x + w * .15, y + h * 1.7, x + w, y - 3); g.stroke(); g.lineWidth = 3.4; for (let i = 0; i < 6; i++) { const t = .5 + i * .1, X = x - w + w * 2 * t, Y = y - h * 1.9 * 2 * t * (1 - t) * 1.05; g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(X + 7, Y - 5, X + 13, Y - 13 * open); g.stroke() } g.globalAlpha = 1 }
+    if (b >= 0) { const n = 13, d = max(0, b - .1); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const m = i * 4 + k, w = L / n, X0 = i * w, up = k < 2 ? -1 : 1, mx = X0 + w * (.25 + .5 * hs(i, s)), my1 = F - 30 + 14 * (hs(i, 2) - .5), P = k % 2 ? [[mx, my1], [X0 + w, F - 30 + up * 34], [X0 + w, F - 30 + 14 * (hs(i + 1, 9) - .5)]] : [[mx, my1], [X0, F - 30 + up * 34], [X0 + w, F - 30 + up * 34]], cx = (P[0][0] + P[1][0] + P[2][0]) / 3, cy = (P[0][1] + P[1][1] + P[2][1]) / 3, dx = cx - x; g.save(); g.globalAlpha = o; g.translate(cx + dx * d * (1.5 + hs(m, 3)), cy + up * 110 * d * hs(m, 4) + 330 * d * d); g.rotate(d * (hs(m, 5) - .5) * 22); g.scale(1 - .5 * min(1, d), 1 - .5 * min(1, d)); g.beginPath(); for (const [u, v] of P) g.lineTo(u - cx, v - cy); g.closePath(); g.fillStyle = ['rgba(255,50,95,.62)', 'rgba(50,130,255,.62)', 'rgba(210,235,255,.5)', 'rgba(150,90,255,.55)'][floor(hs(m, 6) * 4)]; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = m % 3 ? 1 : 2.2; g.lineJoin = 'miter'; g.stroke(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.moveTo(P[1][0] - cx, P[1][1] - cy); g.lineTo((P[2][0] + P[1][0]) / 2 - cx, (P[2][1] + P[1][1]) / 2 - cy); g.lineTo(P[0][0] - cx, P[0][1] - cy); g.fill(); g.restore() }
+      if (b < .2) for (let i = 0; i < 4; i++) { const X = L * (.12 + i * .25) + hs(i, s) * 30; zap(X, F - 74, F, i % 2 ? '125,255,180' : '255,255,255', i) } ring1(x, y, 30 + 520 * b, 9 * (1 - b * 3.4), '#fff', .5) } },
+  // the five lines of a score whip past with the notes riding on them, then the whole level blows up like a speaker
+  math(F, L, p, b, o, s) {
+    const amp = b < 0 ? 7 : 7 + 17 * max(0, 1 - b * 4), x0 = b < 0 ? L * (1 - ease(p * 1.25)) : -9, wy = x => sin(x * .035 - T * 9 + s) * amp; g.globalAlpha = o; g.lineCap = 'round'; for (let j = 0; j < 5; j++) for (const [w, col] of [[4.4, INK], [1.9, j % 2 ? '#7dffc0' : '#fff']]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (let x = L; x >= x0; x -= 8) g.lineTo(x, F - 50 + j * 9.5 + wy(x)); g.stroke() }
+    if (b >= 0) { const n = floor(L / 9), grow = pop(b / .07) * (.12 + .88 * o); for (const [k, col] of [[1.16, INK], [1, '#12b46c'], [.72, '#4dffa8'], [.36, '#fbfff0']]) { g.fillStyle = col; g.beginPath(); for (const u of [-1, 1]) for (let j = 0; j <= n; j++) { const i = u < 0 ? j : n - j, x = L * i / n, e = .35 + .65 * abs(sin(i * .23 - b * 16 + s)), h = (i % 2 ? 40 : 11) * e * (.6 + .5 * jit(i + (u < 0 ? 0 : 70))) * grow; g.lineTo(x, F - 31 + u * (h * k + (k > 1 ? 1.5 : 0))) } g.closePath(); g.fill() } for (let k = 0; k < 3; k++) { const u = b - k * .06; if (u > 0) for (const X of [L * .24, L * .72]) { ring1(X, F - 30, 12 + 210 * u, 8 * (1 - u * 2.6), INK, .62); ring1(X, F - 30, 12 + 210 * u, 4.6 * (1 - u * 2.6), k % 2 ? '#fff' : '#7dffc0', .62) } } }
+    for (let i = 0; i < 8; i++) { const x = b < 0 ? L + 20 - (L * (.15 + i * .125)) * ease(p * 1.2) : L * (1 - .125 * i - .1) + (hs(i, s) - .5) * 130 * b, y = F - 46 + (i * 3 % 5) * 9 + wy(x) - (b < 0 ? 0 : 150 * b * hs(i, 2)), k = b < 0 ? 1 : 1.5; if (b < 0 && x < x0) continue; g.save(); g.translate(x, y); g.rotate(b < 0 ? 0 : (hs(i) - .5) * 9 * b); g.scale(k, k); for (const [lw, col] of [[5, INK], [1.4, '#d8ffe8']]) { g.strokeStyle = g.fillStyle = col; g.lineWidth = lw; g.beginPath(); g.ellipse(0, 0, 5, 3.8, -.4, 0, 7); g.moveTo(4.4, -1); g.lineTo(4.4, -20); if (i % 2) g.quadraticCurveTo(12, -15, 10, -7); else { g.lineTo(15, -23); g.lineTo(15, -5) } g.stroke(); g.beginPath(); g.ellipse(0, 0, 5, 3.8, -.4, 0, 7); g.fill(); if (!(i % 2)) { g.beginPath(); g.ellipse(11, -4, 5, 3.8, -.4, 0, 7); g.fill() } } g.restore() } },
+  // spinning axes drop out of the night, bite into the floor one after another and split it
+  nyx(F, L, p, b, o, s) {
+    const n = 5; for (let i = 0; i < n; i++) { const x = L - (i + .5) * L / n, k = [0, 3, 1, 4, 2][i], t0 = .45 + k * .035, z = i % 2 ? 62 : 76;
+      if (b < 0) { const q = clamp((p - t0) / (1 - t0), 0, 1) ** 1.7; g.globalAlpha = .55 * min(1, p * 2); g.fillStyle = INK; g.beginPath(); g.ellipse(x, F - 1, 6 + 20 * p, 2 + 2 * p, 0, 0, 7); g.fill(); g.globalAlpha = 1; if (!q) continue; const y = -50 + (F + 16) * q, a = -T * 24 - i; crescent(x, y, z * .52, a, a + 2.1, 11, '120,255,214', .85); crescent(x, y, z * .52, a + PI, a + PI + 2.1, 11, '230,255,250', .7); pic('u_nyx', x, y, z, { rot: a }) }
+      else { const sh = max(0, 1 - b * 5) * sin(b * 90) * .13, q = min(1, b / .05); g.globalAlpha = o; g.strokeStyle = INK; g.lineWidth = 5; g.lineJoin = 'miter'; for (const lw of [5, 1.8]) { g.lineWidth = lw; g.strokeStyle = lw > 3 ? INK : '#9dffe0'; g.beginPath(); for (const d of [-1, 1]) { g.moveTo(x, F); for (let j = 1; j < 5; j++) g.lineTo(x + d * j * 10 * q, F + (j % 2 ? -4 : 3)) } g.stroke() } g.globalAlpha = 1; pic('u_nyx', x + 3, F + 8 - z * .5, z, { rot: PI * .84 + (i % 2 ? .5 : 0) + sh, a: min(1, o * 1.5) }); if (b < .24) { crescent(x + 26, F - 38, 58, PI * .72, PI * 1.32, 20 * (1 - b * 3.6), '120,255,214'); ring1(x, F - 2, 10 + 260 * b, 7 * (1 - b * 4), '#fff', .22) } spark(x, F - 4, 9, '160,255,226', b, 260, i + s) } } },
+  // poison seeps along the floor, a giant raven tears through the level and the smoke boils up behind it
+  dok(F, L, p, b, o, s) {
+    const n = 6; for (let i = 0; i < n; i++) { const x = L - (i + .5) * L / n, d = b < 0 ? 0 : clamp((b - i * .03) / .14, 0, 1), z = b < 0 ? 30 * ease((p - i * .07) * 1.6) : 34 + (i % 2 ? 58 : 74) * pop(d) + 40 * max(0, b - .2); if (z > 1) pic('e_smoke', x + sin(T * 2 + i) * 4, F + 7 - 26 * max(0, b - .15), z, { ay: 1, a: b < 0 ? .85 : .96 * o, fx: i % 2, sy: b < 0 ? .5 + .08 * sin(T * 7 + i) : 1 + .06 * sin(T * 11 + i * 2), sx: b < 0 ? 1.5 : 1 }) }
+    if (b < 0) for (let i = 0; i < 9; i++) { const u = (T * .9 + hs(i, s)) % 1, x = L * hs(i, 3); ring1(x, F - 6 - 34 * u, 2 + 4 * hs(i, 4), 1.6 * (1 - u) * p, '#d8ff7a') }
+    else { const q = b / .3; if (q < 1.2) { const x = L + 60 - (L + 230) * q, y = F - 34 + sin(q * 5) * 5; for (let k = 3; k >= 0; k--) pic('e_raven', x + k * 26, y, 150, { a: k ? .17 : 1, sy: 1 + .12 * sin(b * 40), rot: -.05 }); g.fillStyle = '#ff3048'; g.fillRect(x - 18, y - 9, 120, 2) } for (let i = 0; i < 18; i++) { const t0 = hs(i, s) * .26, u = b - t0; if (u < 0) continue; const x = L - (L + 60) * t0 / .3 + 40 * u, y = F - 30 - 50 * hs(i, 2) + 60 * u; g.save(); g.globalAlpha = o; g.translate(x + sin(u * 9 + i) * 7, y); g.rotate(sin(u * 7 + i) * 1.2 + i); g.fillStyle = i % 4 ? '#1c1630' : '#7a1024'; g.beginPath(); g.ellipse(0, 0, 9, 2.7, 0, 0, 7); g.fill(); g.strokeStyle = '#8a7cc0'; g.lineWidth = .9; g.beginPath(); g.moveTo(-11, 0); g.lineTo(8, 0); g.stroke(); g.restore() } } },
+  // frost flowers spread, the ice grows up in a wave, stands for a breath and bursts into splinters
+  dra(F, L, p, b, o, s) {
+    const n = 6, G = g.createLinearGradient(0, F - 16, 0, F + 5); G.addColorStop(0, 'rgba(190,250,255,0)'); G.addColorStop(1, `rgba(230,254,255,${.9 * (b < 0 ? p : o)})`); const x0 = b < 0 ? L * (1 - ease(p * 1.1)) : -9; g.fillStyle = G; g.fillRect(x0, F - 16, L - x0, 21); g.globalAlpha = b < 0 ? 1 : o; for (let i = 0; i < 6; i++) { const x = L - (i + .5) * L / 6; if (x < x0 - 10) break; flake(x, F - 30, (b < 0 ? 17 * clamp((p - i * .1) * 3, 0, 1) : 17 * o), T * (i % 2 ? 1 : -1) + i, 2, i % 2 ? '#fff' : '#9df4ff') } g.globalAlpha = 1;
+    if (b < 0) return; const br = max(0, b - .27); if (!br) for (let i = 0; i < n; i++) { const x = L - (i + .5) * L / n, q = pop((b - i * .022) / .09) * (b > i * .022 ? 1 : 0), z = [96, 70, 88, 64, 92, 72][i]; if (q) { pic('u_dra', x, F + 7, z, { ay: 1, sy: q * 1.08, sx: .7 + .3 * q, fx: i % 2 }); g.fillStyle = `rgba(255,255,255,${max(0, .8 - (b - i * .022) * 9)})`; g.beginPath(); g.moveTo(x - z * .3, F); g.lineTo(x, F - z); g.lineTo(x + z * .3, F); g.fill() } }
+    else for (let i = 0; i < 46; i++) { const x = hs(i, s) * L, a = -PI * hs(i, 1), v = 90 + 210 * hs(i, 2), X = x + cos(a) * v * br, Y = F - 12 - 48 * hs(i, 3) + sin(a) * v * br + 260 * br * br, z = 4 + 9 * hs(i, 4), t = i + br * 13 * (hs(i, 5) - .5); g.save(); g.globalAlpha = o; g.translate(X, Y); g.rotate(t); inkPoly([[-z * .4, z * .6], [0, -z], [z * .5, z * .4]], i % 3 ? '#8feaff' : '#fff', 1.4); g.restore() } } ,
+};
+let acts = [];
+function drawActs() { for (const a of acts) { const L = boss ? boss.x - 34 : W, b = a.t - a.d, p = clamp(a.t / a.d, 0, 1), o = b < .24 ? 1 : clamp(1 - (b - .24) / .4, 0, 1); g.save(); ACT[a.k](lanes[a.l], L, p, b < 0 ? -1 : b, o, a.s); g.restore() } }
+// behind the fight while an ultimate runs: night falls and every boss brings a sky of their own
+function ultBack() {
+  const e = boss, q = min(1, e.ult * 2) * min(1, (e.ul0 - e.ult) * 4), c = bc(e), x = e.x, y = lanes[1] - 40, k = e.k; g.save(); g.fillStyle = `rgba(12,6,32,${.66 * q})`; g.fillRect(-9, -9, W + 18, H + 18); g.globalAlpha = q;
+  if (k === 'evilos' || k === 'nyx') { const X = W * .56, Y = lanes[0] - 26, r = 74; glow(k === 'nyx' ? '150,255,225' : '255,180,90', X, Y, 170, .8); disc(X, Y, r, k === 'nyx' ? '#e4fff6' : '#ffe2a8'); g.fillStyle = k === 'nyx' ? 'rgba(90,190,170,.35)' : 'rgba(230,140,60,.35)'; for (const [u, v, w] of [[-26, -18, 17], [18, 14, 24], [30, -30, 10], [-34, 26, 9]]) { g.beginPath(); g.arc(X + u, Y + v, w, 0, 7); g.fill() } g.fillStyle = 'rgba(20,12,44,.75)'; for (let i = 0; i < 4; i++) { const u = X - 130 + (i * 71 + T * 14) % 260; g.beginPath(); g.ellipse(u, Y - 34 + i * 25, 62, 5, 0, 0, 7); g.fill() } }
+  else if (k === 'gold') { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const X = W * (.06 + i * .17) + sin(T * .7 + i) * 14; const G = g.createLinearGradient(0, 0, 0, H); G.addColorStop(0, 'rgba(255,214,110,.34)'); G.addColorStop(1, 'rgba(255,200,80,0)'); g.fillStyle = G; g.beginPath(); g.moveTo(X, -9); g.lineTo(X + 20, -9); g.lineTo(X + 74, H); g.lineTo(X - 20, H); g.fill() } }
+  else if (k === 'dra') { aurora(); for (let i = 0; i < 26; i++) { const u = (T * .13 * (1 + hs(i)) + hs(i, 2)) % 1; g.fillStyle = 'rgba(235,255,255,.9)'; g.fillRect((hs(i, 3) * W - u * 90 + W) % W, u * H, 2, 2) } flake(x, y + 4, 104, T * .3, 3, 'rgba(170,245,255,.55)') }
+  else if (k === 'math') { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 5; i++) { const X = W * (.1 + i * .2), a = sin(T * 2.4 + i * 1.9) * .4; g.fillStyle = `rgba(${i % 2 ? '80,255,180' : '190,120,255'},.17)`; g.beginPath(); g.moveTo(X, -9); g.lineTo(X + sin(a) * H - 46, H); g.lineTo(X + sin(a) * H + 46, H); g.fill() } }
+  else if (k === 'prin') for (let i = 0; i < 30; i++) { const u = (T * .22 * (1 + hs(i)) + hs(i, 1)) % 1; petal((hs(i, 2) * W * 1.3 - u * 150 + W) % W, u * H, 3 + 4 * hs(i, 3), T * 3 + i, i % 3 ? '#e8588f' : '#ffc9de') }
+  else if (k === 'dok') for (let i = 0; i < 16; i++) { const u = (T * .16 * (1 + hs(i)) + hs(i, 1)) % 1, X = hs(i, 2) * W + sin(T * 2 + i) * 14; g.save(); g.translate(X, u * H); g.rotate(sin(T * 1.6 + i) + i); g.fillStyle = i % 4 ? '#0d0a1a' : '#8a1228'; g.beginPath(); g.ellipse(0, 0, 11, 3.2, 0, 0, 7); g.fill(); g.restore() }
+  else if (k === 'aur') pic('clock', x, y + 4, 230, { a: .5, rot: -T * 1.4 });
+  if (k === 'main' || k === 'kaleb') { sigil(x, y + 6, 100, c, .5, 1, 2); if (k === 'kaleb') for (let i = 0; i < 9; i++) { const a = T * 1.5 + i * PI * 2 / 9; pic('u_mask', x + cos(a) * 88, y + sin(a) * 74, 26, { a: .8 }) } }
+  g.globalCompositeOperation = 'source-over'; pic('u_' + k, x - 4, y - 14, 190 + 6 * sin(T * 5), { a: .55 }); g.restore();
 }
 function drawTel(t) {
   if (t.t < 0) return; const y = lanes[t.y] - 28, q = t.t / t.d, c = t.c || RED;
@@ -737,6 +860,7 @@ function draw() {
   tw = floor(T * 12);
   g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingEnabled = true; g.globalAlpha = 1; if (shake > .2) g.translate(rnd(-shake, shake) * .4, rnd(-shake, shake) * .4);
   back(); decks(); for (const h of helis) { spr('heli', 0, h.x, h.y, { mid: 1, k: .8, rot: -.07 + sin(h.t * 5) * .03 }); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(h.x + 2, h.y - 21, 44 * abs(cos(T * 40)) + 6, 2.4, -.05, 0, 7); g.fill() }
+  if (phase === 'boss' && boss?.ult > 0) ultBack(); drawActs();
   skillBack(); for (const t of tel) if (t.kind !== 'hammer') drawTel(t);
   for (const i of items) crate(i.x, i.y, i.chute, 0, i.k); for (const e of foes) if (e.boss) drawFoe(e); for (const e of foes) if (!e.boss) drawFoe(e);
   if (B.freeze > 0) for (const e of foes) { if (e.dying) continue; glow(GR, e.x, mid(e), e.h * .8, .4); sigil(e.x, e.fly ? mid(e) + e.h * .5 : e.y, max(26, e.w * .7), GR, .95, .32); for (const k of [-1, 1]) chain(e.x + k * (e.w * .5 + 16), H + 6, e.x - k * e.w * .3, mid(e) - e.h * .25) }
@@ -868,7 +992,7 @@ const ico = (i, k = skin) => `art/i_${SKINS[k].id}_${i ? 'e' : 'q'}.webp`;
 let hudKey = '', trail = 1;
 function hud() { $('skills').classList.toggle('thin', touch && W > H && !!boss && !boss.dying && boss.lane === 2 && phase === 'boss');
   for (const i of [0, 1]) { const b = $('s' + i), p = ch[i] ? 1 : clamp(1 - cds[i] / CD[i], 0, 1); b.style.setProperty('--p', p.toFixed(2)); b.classList.toggle('ready', ch[i] > 0); b.dataset.n = ch[i] }
-  if (boss) { const q = max(0, boss.hp / boss.mh), bx = $('boss'); trail = trail > q ? max(q, trail - .006) : q; bx.style.setProperty('--hp', q); bx.style.setProperty('--tr', trail); bx.classList.toggle('rage', !!boss.raged); $('bhp').textContent = `${Math.ceil(max(0, boss.hp))} / ${boss.mh}` }
+  if (boss) { const q = max(0, boss.hp / boss.mh), bx = $('boss'); trail = trail > q ? max(q, trail - .006) : q; bx.style.setProperty('--hp', q); bx.style.setProperty('--tr', trail); bx.style.setProperty('--m2', (M.rage || .5) * 100 + '%'); bx.style.setProperty('--m1', M.ult ? '25%' : '-9%'); bx.classList.toggle('rage', !!boss.raged); $('bhp').textContent = `${Math.ceil(max(0, boss.hp))} / ${boss.mh}` }
   $('prog').firstElementChild.style.width = (phase === 'run' ? min(100, st / len() * 100) : 100) + '%';
   const k = [P.hp, score, P.gun, combo, P.shield, B.fury > 0, skin, boss?.k].join(); if (k === hudKey) return; hudKey = k;
   if (boss) { $('bname').textContent = BOSSES[boss.k].n; $('btitle').textContent = BOSSES[boss.k].t; $('boss').style.setProperty('--bc', `rgb(${BOSSES[boss.k].c})`); $('bface').style.backgroundImage = `url(art/face_${boss.k}.webp)` }
