@@ -11,11 +11,18 @@ const { STORY, SKINS, STAGES, BOSSES, META } = window;
 
 // ---------- screen ----------
 let W = 480, H = 270, S = 2, PX = 82, lanes = [84, 162, 240], pace = 1;
+// how finely the picture is drawn: phones get a little less, and any device that can't keep up gets less still
+let Q = 1, lag = 16, lagWait = 0, lagWas = 0;
+function sharp() { S = clamp(innerHeight * (devicePixelRatio || 1) / H, 1, touch ? 3 : 4) * Q; const w = Math.round(W * S), h = Math.round(H * S); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h } }
+function keepUp(ms, t) {
+  if (mode !== 'play' || ms > 250) { lagWait = max(lagWait, t + 1500); lag = 16; return } lag += (ms - lag) * .04; if (t < lagWait || Q < 0) return;
+  if (lagWas) { if (lag > lagWas * .9) { Q = 1; sharp(); lagWait = 1e15; return } lagWas = 0 } // no faster: the device is saving power, so keep the sharp picture
+  if (lag > 23 && Q > .55) { lagWas = lag; Q -= .2; sharp(); lag = 16; lagWait = t + 2500 }
+}
 function resize() {
   const w = innerWidth || 960, h = innerHeight || 540, tall = h > w * .95;
   if (tall) { W = 300; H = Math.round(300 * h / w) } else { H = 270; W = clamp(Math.round(270 * w / h), 380, 640) }
-  S = clamp(h * (devicePixelRatio || 1) / H, 1, 4);
-  cv.width = Math.round(W * S); cv.height = Math.round(H * S);
+  sharp();
   PX = tall ? 58 : W * .17; pace = clamp(W / 480, .72, 1.15) * .86;
   const gap = tall ? clamp(78 + (H - 270) * .1, 78, 112) : 74, base = tall ? H - max(120, H * .24) : H - 30;
   lanes = [base - gap * 2, base - gap, base];
@@ -825,7 +832,7 @@ function cutIn() {
 }
 const ico = (i, k = skin) => `art/i_${SKINS[k].id}_${i ? 'e' : 'q'}.webp`;
 let hudKey = '', trail = 1;
-function hud() {
+function hud() { $('skills').classList.toggle('thin', touch && W > H && !!boss && !boss.dying && boss.lane === 2 && phase === 'boss');
   for (const i of [0, 1]) { const b = $('s' + i), p = ch[i] ? 1 : clamp(1 - cds[i] / CD[i], 0, 1); b.style.setProperty('--p', p.toFixed(2)); b.classList.toggle('ready', ch[i] > 0); b.dataset.n = ch[i] }
   if (boss) { const q = max(0, boss.hp / boss.mh), bx = $('boss'); trail = trail > q ? max(q, trail - .006) : q; bx.style.setProperty('--hp', q); bx.style.setProperty('--tr', trail); bx.classList.toggle('rage', !!boss.raged); $('bhp').textContent = `${Math.ceil(max(0, boss.hp))} / ${boss.mh}` }
   $('prog').firstElementChild.style.width = (phase === 'run' ? min(100, st / len() * 100) : 100) + '%';
@@ -866,7 +873,7 @@ addEventListener('blur', () => pause(true)); document.addEventListener('visibili
 
 // ---------- start ----------
 let prev = 0;
-function frame(t) { const dt = min(.034, (t - prev) / 1000 || 0); prev = t; if (mode === 'play') { step(dt); draw(); hud() } else if (mode === 'talk' || mode === 'prize') { T += dt; if (boss) boss.f += dt * 10; talkStep(dt); draw() } requestAnimationFrame(frame) }
+function frame(t) { const ms = t - prev || 0, all = min(.068, ms / 1000), n = all > .034 ? 2 : 1, dt = all / n; prev = t; keepUp(ms, t); if (mode === 'play') { for (let i = 0; i < n && mode === 'play'; i++) step(dt); draw(); hud() } else if (mode === 'talk' || mode === 'prize') { T += dt; if (boss) boss.f += dt * 10; talkStep(dt); draw() } requestAnimationFrame(frame) }
 (async () => {
   setTouch(matchMedia('(pointer:coarse)').matches); Snd.mute(Snd.muted); resize(); const bar = $('load').querySelector('i'); bar.style.width = '30%';
   await Promise.race([Promise.allSettled([load('full.webp'), document.fonts.load('40px "Dela Gothic One"', 'Shall蝶' + KANA), document.fonts.load('700 16px "Zen Maru Gothic"', 'Shall')]), new Promise(r => setTimeout(r, 4000))]);
