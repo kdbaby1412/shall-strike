@@ -605,7 +605,7 @@ function step(dt0) {
   for (const b of eb) { b.t += fz; if (b.dx > 0) { b.dx -= abs(b.vx) * fz; continue }
     if (b.hang) { if (b.t > b.hang) { b.hang = 0; const a = atan2(P.y - 26 - b.y, PX - b.x); b.vx = cos(a) * 270 * pace; b.vy = sin(a) * 270 * pace; Snd.play('eshoot', .16) } }
     if (b.home && b.t < b.home && b.x > PX + 40) { const a = atan2(P.y - 26 - b.y, PX - b.x), v = hypot(b.vx, b.vy), k = min(1, fz * 3.2); b.vx += (cos(a) * v - b.vx) * k; b.vy += (sin(a) * v - b.vy) * k }
-    if (b.back && b.x < PX - 30) { b.back = 0; b.vx *= -1; b.l = pick(but(b.l)); const y = lanes[b.l] - 28; tel.push({ y: b.l, t: 0, d: .3, kind: 'warn', c: b.c }); b.y = y; b.x = -70 }
+    if (b.back && b.x < PX - 30) { b.back = 0; b.vx *= -1; b.l = pick(but(b.l)); const y = lanes[b.l] - 28; tel.push({ y: b.l, t: 0, d: .3, kind: 'warn', left: 1, c: b.c }); b.y = y; b.x = -70 }
     if (b.pull && !b.hang && !(B.vortex > 0) && fz && hypot(b.vx, b.vy) < 70 || b.t > 12) { b.x2 = 1; burst(b.x, b.y, 5, b.c); continue } // a vortex can leave a shot with no speed: it bursts instead of hanging in the air
     b.x += b.vx * fz; b.y += b.vy * fz; if (b.wave) b.y = b.y0 + sin(b.t * 5) * b.wave;
     if (B.scales > 0 && !b.solid && hypot(b.x - PX, b.y - P.y + 28) < 40) { b.x2 = 1; bul.push({ x: b.x, y: b.y, vx: 460, vy: rnd(-60, 60), t: 0, d: 3, seek: 1 }); burst(b.x, b.y, 4, PK) }
@@ -693,16 +693,27 @@ function drawShot(b) {
 }
 function spirit(b) { // patronus: a shining beast that crosses a whole level
   const d = b.g === 'dragon', im = IMG['spirit_' + b.g + '.webp']; glow(b.c, 0, 0, 80, .8); g.globalCompositeOperation = 'lighter'; if (im) { const w = d ? 140 : 118, h = w * im.height / im.width; for (let i = 2; i >= 0; i--) { g.globalAlpha = i ? .25 : 1; g.save(); g.translate(i * 22, 0); g.scale(-1, 1 + sin(b.t * 12) * .06); g.drawImage(im, -w * .62, -h * .56, w, h); g.restore() } } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' }
+// the danger sign: a red and yellow triangle next to Shall, on each level that is about to be hit. Drawn once in each colouring, then blended, so it blinks smoothly
+const DANGER = { line: 1, warn: 1, aim: 1, rune: 1, hammer: 1, back: 1 }; let signs = null;
+function sign(a, b) {
+  const c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d'), tri = r => { x.beginPath(); x.moveTo(0, -r); x.lineTo(r * .98, r * .74); x.lineTo(-r * .98, r * .74); x.closePath() }; x.translate(96, 104); x.lineJoin = 'round';
+  tri(62); x.strokeStyle = INK; x.lineWidth = 44; x.stroke(); x.strokeStyle = a; x.lineWidth = 28; x.stroke(); x.fillStyle = a; x.fill(); tri(40); x.strokeStyle = x.fillStyle = b; x.lineWidth = 12; x.stroke(); x.fill();
+  x.fillStyle = INK; x.beginPath(); x.moveTo(-9, -33); x.quadraticCurveTo(0, -40, 9, -33); x.lineTo(5, 8); x.lineTo(-5, 8); x.closePath(); x.fill(); x.beginPath(); x.arc(0, 21, 7.5, 0, 7); x.fill(); return c;
+}
+function danger() {
+  signs ||= [sign('#e3122f', '#ffd21f'), sign('#ffd21f', '#e3122f')]; const s = calm ? 0 : sin(T * 19), k = clamp(.5 + s * 2.4, 0, 1);
+  for (const l of three) for (const side of [0, 1]) {
+    let m = null; for (const t of tel) if (DANGER[t.kind] && t.y === l && t.t >= 0 && !(t.from && t.from.dying) && (t.kind === 'back' || t.left ? 1 : 0) === side && (!m || t.t > m.t)) m = t; if (!m) continue;
+    const z = (42 + (calm ? 0 : 2.5 * s)) * (.6 + .4 * ease(m.t * 9)), x = side ? max(20, PX - 48) : PX + 62, y = lanes[l] - 30; g.globalAlpha = min(1, m.t * 12); g.drawImage(signs[0], x - z / 2, y - z / 2, z, z); g.globalAlpha *= k; g.drawImage(signs[1], x - z / 2, y - z / 2, z, z); g.globalAlpha = 1;
+  }
+}
 function drawTel(t) {
-  if (t.t < 0) return; const y = lanes[t.y] - 28, q = t.t / t.d, c = t.c || RED, on = floor(T * 10) % 2;
-  if (t.kind === 'line') { g.fillStyle = `rgba(${c},${.1 + .18 * q})`; g.fillRect(0, y - 26 * q, min(W, t.from.x), 52 * q); g.fillStyle = floor(T * 18) % 2 ? `rgb(${c})` : '#fff'; g.fillRect(0, y - .8, min(W, t.from.x), 1.6) }
-  if (t.kind === 'aim') { g.strokeStyle = `rgb(${RED})`; g.lineWidth = 2; const r = 40 - 24 * q; g.beginPath(); g.arc(PX, y, r, 0, 7); for (const a of three.concat(3)) { g.moveTo(PX + cos(a * PI / 2) * r * .6, y + sin(a * PI / 2) * r * .6); g.lineTo(PX + cos(a * PI / 2) * r * 1.4, y + sin(a * PI / 2) * r * 1.4) } g.stroke(); g.fillStyle = `rgba(${RED},.5)`; g.fillRect(PX, y - .6, t.from.x - PX, 1.2) }
-  if (t.kind === 'warn') { const x = W - 24; g.fillStyle = on ? '#ffd34d' : '#fff'; g.strokeStyle = INK; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x + 15, y + 12); g.lineTo(x - 15, y + 12); g.closePath(); g.stroke(); g.fill(); g.fillStyle = INK; g.fillRect(x - 1.5, y - 5, 3, 9); g.fillRect(x - 1.5, y + 6, 3, 3) }
-  if (t.kind === 'back') { g.fillStyle = `rgba(${c},${on ? .28 : .12})`; g.fillRect(0, y - 26, PX + 30, 54); g.fillStyle = on ? '#ffd34d' : '#fff'; g.strokeStyle = INK; g.lineWidth = 3; g.lineJoin = 'round'; for (const k of [0, 15]) { g.beginPath(); g.moveTo(8 + k, y - 11); g.lineTo(21 + k, y); g.lineTo(8 + k, y + 11); g.closePath(); g.stroke(); g.fill() } }
+  if (t.t < 0) return; const y = lanes[t.y] - 28, q = t.t / t.d, c = t.c || RED;
+  if (t.kind === 'aim') { g.strokeStyle = `rgb(${RED})`; g.lineWidth = 2; const r = 40 - 24 * q; g.beginPath(); g.arc(PX, y, r, 0, 7); for (const a of three.concat(3)) { g.moveTo(PX + cos(a * PI / 2) * r * .6, y + sin(a * PI / 2) * r * .6); g.lineTo(PX + cos(a * PI / 2) * r * 1.4, y + sin(a * PI / 2) * r * 1.4) } g.stroke() }
   if (t.kind === 'laser') { const k = sin(min(1, q) * PI) ** .35, x = t.from.x - 30; animeBeam(x, y, -20, 30, c, k, -1); sigil(x + 4, y, 30 * k, c, 1, 1, 3); glow(c, x, y, 60, 1) }
   if (t.kind === 'cloud') { const k = min(1, t.t * 3, (t.d - t.t) * 3); for (let i = 0; i < 15; i++) { const x = ((i * 47 + T * 16) % (W + 60)) - 30, yy = y + sin(i * 2.1 + T * 2) * 13; disc(x, yy, (15 + 6 * sin(i * 1.7 + T * 3)) * k, `rgba(${c},.26)`) } for (let i = 0; i < 6; i++) { const x = (i * 83 + T * 22) % W; disc(x, y - 10 + sin(i + T * 3) * 16, 3 * k, `rgba(${c},.9)`) } }
-  if (t.kind === 'rune') { sigil(t.from.x - 52, y, 28 * ease(q * 2), c, 1, 1, 2.6); glow(c, t.from.x - 52, y, 34, q); g.fillStyle = `rgba(${c},.12)`; g.fillRect(0, y - 24, t.from.x - 60, 48) }
-  if (t.kind === 'hammer') { g.fillStyle = `rgba(${c},${on ? .28 : .14})`; g.fillRect(0, y - 26, PX + 80, 54); const f = q < .72 ? 0 : ((q - .72) / .28) ** 2, X = PX + 12, Y = y - 92 + 92 * f; g.save(); g.translate(X, Y); g.rotate(-.5 + .5 * f); g.strokeStyle = INK; g.lineWidth = 3; g.fillStyle = '#6b4327'; g.beginPath(); g.roundRect(20, -4, 70, 8, 3); g.stroke(); g.fill(); g.fillStyle = '#3a3048'; g.beginPath(); g.roundRect(-20, -30, 42, 56, 5); g.stroke(); g.fill(); g.fillStyle = '#ffd34d'; g.fillRect(-20, -24, 42, 6); g.fillRect(-20, 14, 42, 6); g.fillRect(-2, -14, 6, 24); g.fillRect(-9, -7, 20, 6); g.restore() }
+  if (t.kind === 'rune') { sigil(t.from.x - 52, y, 28 * ease(q * 2), c, 1, 1, 2.6); glow(c, t.from.x - 52, y, 34, q) }
+  if (t.kind === 'hammer') { const f = q < .72 ? 0 : ((q - .72) / .28) ** 2, X = PX + 12, Y = y - 92 + 92 * f; g.save(); g.translate(X, Y); g.rotate(-.5 + .5 * f); g.strokeStyle = INK; g.lineWidth = 3; g.fillStyle = '#6b4327'; g.beginPath(); g.roundRect(20, -4, 70, 8, 3); g.stroke(); g.fill(); g.fillStyle = '#3a3048'; g.beginPath(); g.roundRect(-20, -30, 42, 56, 5); g.stroke(); g.fill(); g.fillStyle = '#ffd34d'; g.fillRect(-20, -24, 42, 6); g.fillRect(-20, 14, 42, 6); g.fillRect(-2, -14, 6, 24); g.fillRect(-9, -7, 20, 6); g.restore() }
 }
 function hero() {
   const K = SKINS[skin], n = 'sk_' + K.id, v = K.mv, k = v === 'barrel' ? .76 : SK, up = lift(), f = pose(), c = K.c, y = P.y, run = min(1, roll);
@@ -726,11 +737,10 @@ function draw() {
   tw = floor(T * 12);
   g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingEnabled = true; g.globalAlpha = 1; if (shake > .2) g.translate(rnd(-shake, shake) * .4, rnd(-shake, shake) * .4);
   back(); decks(); for (const h of helis) { spr('heli', 0, h.x, h.y, { mid: 1, k: .8, rot: -.07 + sin(h.t * 5) * .03 }); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(h.x + 2, h.y - 21, 44 * abs(cos(T * 40)) + 6, 2.4, -.05, 0, 7); g.fill() }
-  for (const l of [0, 1, 2]) { const t = tel.find(t => EARLY[t.kind] && t.y === l && t.t >= 0); if (t) { const c = RED, y = lanes[l], a = .3 * min(1, t.t * 8), G = g.createLinearGradient(0, y - 52, 0, y); G.addColorStop(0, `rgba(${c},0)`); G.addColorStop(1, `rgba(${c},${a})`); g.fillStyle = G; g.fillRect(-9, y - 52, W + 18, 52); g.fillStyle = `rgba(${c},.85)`; g.fillRect(-9, y - 1.5, W + 18, 2) } }
   skillBack(); for (const t of tel) if (t.kind !== 'hammer') drawTel(t);
   for (const i of items) crate(i.x, i.y, i.chute, 0, i.k); for (const e of foes) if (e.boss) drawFoe(e); for (const e of foes) if (!e.boss) drawFoe(e);
   if (B.freeze > 0) for (const e of foes) { if (e.dying) continue; glow(GR, e.x, mid(e), e.h * .8, .4); sigil(e.x, e.fly ? mid(e) + e.h * .5 : e.y, max(26, e.w * .7), GR, .95, .32); for (const k of [-1, 1]) chain(e.x + k * (e.w * .5 + 16), H + 6, e.x - k * e.w * .3, mid(e) - e.h * .25) }
-  hero(); for (const t of tel) if (t.kind === 'hammer') drawTel(t);
+  hero(); for (const t of tel) if (t.kind === 'hammer') drawTel(t); danger();
   const mc = SKINS[skin].c, sid = SKINS[skin].id; for (const b of bul) { const y = b.y + (b.oy || 0) * max(0, 1 - b.t * 6); if (b.seek) { (b.tr ||= []).push(b.x, y); if (b.tr.length > 16) b.tr.splice(0, 2); g.lineCap = 'round'; for (const [w, c] of [[6, `rgba(${floor(b.t * 9) % 2 ? '90,230,255' : mc},.55)`], [2, 'rgba(255,255,255,.9)']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let i = 0; i < b.tr.length; i += 2) g.lineTo(b.tr[i], b.tr[i + 1]); g.stroke() } } g.save(); g.translate(b.x, y); myShot(sid, atan2(b.vy, b.vx), b.t, 1); g.restore() }
   for (const w of saws) { const y = lanes[w.l] - 28; glow(OR, w.x, y, 62, .8); pic('sawfire', w.x, y, 140 + jit(w.l) * 10, { ax: .65, sy: 1 + (jit(w.l + 4) - .5) * .12, fy: tw % 2 }); g.save(); g.translate(w.x, y); g.scale(1.18, 1.18); g.rotate(w.t * 26); g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 3; g.fillStyle = '#d9def0'; g.beginPath(); for (let i = 0; i < 14; i++) { const a = i * PI / 7; g.lineTo(cos(a) * 33, sin(a) * 33); g.lineTo(cos(a + .16) * 25, sin(a + .16) * 25) } g.closePath(); g.stroke(); g.fill(); disc(0, 0, 18, '#aab2cc'); g.fillStyle = '#d8123c'; g.beginPath(); g.moveTo(-9, -7); g.lineTo(9, -7); g.lineTo(0, 9); g.fill(); disc(0, 0, 3, INK); g.restore() }
   if (B.beam > 0) bigBeam(); skillFront();
