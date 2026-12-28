@@ -43,3 +43,7 @@ Scores come from the players' own browsers, so they can be faked. To remove one,
 ## Credits
 
 Images sponsored by Spadaken. Shäll cards by OtakuAI Studio.
+
+## Art and effects
+
+Character sheets are described in `art/meta.js` (width, height, frames, foot x, foot y, columns and, if the sheet is sharper than usual, its scale). Moving effects are films of a few frames named `art/y_*.webp`; `FILM` in `game.js` lists their frames and columns and `reel()` draws them. The changes of each version are in `Shall-Strike-1.2-changes.pdf`, linked from the News tab.
