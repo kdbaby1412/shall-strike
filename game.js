@@ -48,19 +48,20 @@ function glow(c, x, y, r, a = 1) {
 const CY = '120,225,255', RED = '255,60,80', OR = '255,160,60', PK = '255,110,170', YE = '255,220,90', GR = '80,255,170', INK = '#17102b';
 
 // ---------- sound ----------
+const LONG = /^(boss|title)/; // long songs, dropped from memory when they are not needed
 const Snd = { ac: null, buf: {}, muted: store.get('mute', false), song: null, want: null, next: null, last: {}, busy: {},
   init() {
     if (this.ac) { this.ac.resume?.(); return }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     this.ac = new A; this.out = this.ac.createGain(); this.out.gain.value = this.muted ? 0 : 1; this.out.connect(this.ac.destination);
     this.mus = this.ac.createGain(); this.mus.gain.value = .5; this.mus.connect(this.out);
-    for (const n of ['shoot', 'boom', 'hurt', 'eshoot', 'bigboom', 'power', 'heart', 'beam', 'slow', 'jump', 'warn', 'click', 'music1', 'music2', 'music3']) this.get(n);
+    for (const n of ['title', 'shoot', 'boom', 'hurt', 'eshoot', 'bigboom', 'power', 'heart', 'beam', 'slow', 'jump', 'warn', 'click', 'music1', 'music2', 'music3']) this.get(n);
   },
   get(n) {
     if (!this.ac || this.buf[n] || this.busy[n]) return; this.busy[n] = 1;
-    fetch(`audio/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(b => new Promise((o, x) => this.ac.decodeAudioData(b, o, x))).then(b => { if (/^boss/.test(n) && n !== this.next && n !== this.want) return; this.buf[n] = b; if (this.want === n) this.music(n, 1) }).catch(() => { if (this.want === n && mode === 'album') { this.want = null; tracks('That song did not load. Try again.') } }).finally(() => { delete this.busy[n] });
+    fetch(`audio/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(b => new Promise((o, x) => this.ac.decodeAudioData(b, o, x))).then(b => { if (LONG.test(n) && n !== this.next && n !== this.want) return; this.buf[n] = b; if (this.want === n) this.music(n, 1) }).catch(() => { if (this.want === n && mode === 'album') { this.want = null; tracks('That song did not load. Try again.') } }).finally(() => { delete this.busy[n] });
   },
-  ready(n) { this.next = n; for (const k in this.buf) if (/^boss/.test(k) && k !== n && k !== this.want) delete this.buf[k]; this.get(n) }, // boss songs are long, so only one or two stay in memory
+  ready(n) { this.next = n; for (const k in this.buf) if (LONG.test(k) && k !== n && k !== this.want) delete this.buf[k]; this.get(n) }, // boss songs are long, so only one or two stay in memory
   play(n, v = .5, r = 1) {
     const b = this.buf[n], a = this.ac; if (!b || this.muted) return; const t = a.currentTime;
     if (t - (this.last[n] || -1) < .045) return; this.last[n] = t;
@@ -406,7 +407,7 @@ function over(win) {
   o.classList.toggle('win', !!win); $('final').textContent = score.toLocaleString('en') + (nb ? '  New best' : ''); $('again').textContent = win ? 'Play again' : ab ? 'Fight the boss again' : 'Try this stage again';
   $('again').onclick = () => { Snd.play('click', .5); win ? choose() : begin(stage, true, ab) }; show(); $('again').focus({ preventScroll: true });
 }
-function title() { mode = 'title'; Snd.music('music1'); show(); const s = store.get('stage', 0), b = store.get('best', 0); $('best').textContent = b ? `Best score ${b.toLocaleString('en')}` : ''; $('start').textContent = s ? 'Continue' : 'Start'; const n = CARDS.filter(c => mine()[c.id]).length; $('cards').textContent = n ? `Achievements ${n}/${CARDS.length}` : 'Achievements' }
+function title() { mode = 'title'; Snd.get('title'); Snd.music('title'); show(); const s = store.get('stage', 0), b = store.get('best', 0); $('best').textContent = b ? `Best score ${b.toLocaleString('en')}` : ''; $('start').textContent = s ? 'Continue' : 'Start'; const n = CARDS.filter(c => mine()[c.id]).length; $('cards').textContent = n ? `Achievements ${n}/${CARDS.length}` : 'Achievements' }
 let selStage = 0;
 function choose() { mode = 'choose'; selStage = min(store.get('last', 0), store.get('stage', 0)); show(); paintChoose() }
 function paintChoose() {
@@ -455,7 +456,7 @@ function tracks(msg) {
   const n = SONGS.filter((_, i) => hasSong(i)).length, box = $('songs'), at = [...box.children].indexOf(document.activeElement); $('acount').textContent = msg || (n ? `${n} of ${SONGS.length} songs found` : 'No songs yet. Beat a boss and its song is yours.'); box.innerHTML = '';
   SONGS.forEach((t, i) => { const own = hasSong(i), on = own && Snd.want === 'boss' + (i + 1), k = STAGES[i].boss, b = document.createElement('button'); b.className = 'trk' + (own ? '' : ' no') + (on ? ' on' : ''); b.disabled = !own; b.innerHTML = '<i></i><span><b></b><small></small></span><em></em>';
     if (own) b.children[0].style.backgroundImage = `url(art/face_${k}.webp)`; else b.children[0].textContent = '?'; b.querySelector('b').textContent = own ? t : 'Not found yet'; b.querySelector('small').textContent = own ? `${BOSSES[k].n}, stage ${i + 1}` : `Beat the stage ${i + 1} boss`; b.setAttribute('aria-label', own ? `${on ? 'Stop' : 'Play'} ${t}` : `Song ${i + 1}, not found yet`); b.children[2].className = own ? on ? 'stop' : 'play' : '';
-    b.onclick = () => { Snd.init(); if (on) Snd.music('music1'); else { if (Snd.muted) Snd.mute(false); Snd.music('boss' + (i + 1)); Snd.ready('boss' + (i + 1)) } tracks() }; box.append(b) }); if (at >= 0) box.children[at]?.focus({ preventScroll: true });
+    b.onclick = () => { Snd.init(); if (on) { Snd.get('title'); Snd.music('title') } else { if (Snd.muted) Snd.mute(false); Snd.music('boss' + (i + 1)); Snd.ready('boss' + (i + 1)) } tracks() }; box.append(b) }); if (at >= 0) box.children[at]?.focus({ preventScroll: true });
 }
 
 // ---------- ladder: a ranking for every stage ----------
@@ -831,6 +832,7 @@ SKINS.forEach((k, i) => { const b = document.createElement('button'); b.setAttri
 tap('start', choose); tap('fight', () => begin(selStage, true)); tap('back', title); tap('cards', album); tap('ranks', () => ladder()); tap('lnext', lnext); $('lform').addEventListener('submit', e => { e.preventDefault(); $('lname').blur() }); $('lname').addEventListener('input', rename); tap('aback', title); tap('tcards', () => setTab('cards')); tap('tsongs', () => setTab('songs')); tap('pnext', prizeDone); tap('zclose', unzoom); $('zoom').addEventListener('click', e => { if (e.target.id === 'zoom') unzoom() }); tap('resume', () => pause(false)); tap('quit', () => { Snd.duck(0); title() }); tap('home', title); tap('bpause', () => pause(true)); tap('bmute', () => Snd.mute(!Snd.muted)); $('skip').addEventListener('click', e => { e.stopPropagation(); endTalk() }); $('talk').addEventListener('click', nextLine);
 tap('bfull', () => { const d = document, r = d.documentElement; try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (r.requestFullscreen || r.webkitRequestFullscreen).call(r)?.catch?.(() => {}) } catch {} });
 if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('bfull').hidden = true;
+for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => { if (mode !== 'play') Snd.init() }, true); // browsers keep a page silent until the first click or key
 addEventListener('blur', () => pause(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true) }); addEventListener('resize', () => { resize(); if (['pause', 'over'].includes(mode)) draw() });
 
 // ---------- start ----------
@@ -839,7 +841,7 @@ function frame(t) { const dt = min(.034, (t - prev) / 1000 || 0); prev = t; if (
 (async () => {
   setTouch(matchMedia('(pointer:coarse)').matches); Snd.mute(Snd.muted); resize(); const bar = $('load').querySelector('i'); bar.style.width = '30%';
   await Promise.race([Promise.allSettled([load('full.webp'), document.fonts.load('40px "Dela Gothic One"', 'Shall蝶' + KANA), document.fonts.load('700 16px "Zen Maru Gothic"', 'Shall')]), new Promise(r => setTimeout(r, 4000))]);
-  $('load').hidden = true; title(); requestAnimationFrame(frame); [...COMMON, ...skinPics(skin)].forEach(f => load(f).catch(() => {}));
+  $('load').hidden = true; title(); Snd.init(); requestAnimationFrame(frame); [...COMMON, ...skinPics(skin)].forEach(f => load(f).catch(() => {}));
 })();
 for (const n of ['dragon', 'heron']) load(`spirit_${n}.webp`).catch(() => {});
 // a small window into the game for testing
