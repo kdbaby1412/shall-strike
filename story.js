@@ -16,7 +16,7 @@ window.STORY = {
   ],
 };
 window.SKINS = [
-  { id: 'academy', mv: 'broom', mz: [21, 32], n: 'Academy Shall', line: 'Came for the reunion. Stayed for the drink.', c: '216,18,60', art: 'full.webp', cut: 1, q: ['Crimson Beam', '紅閃砲', 'A giant beam. It burns away enemy shots.'], e: ['Shadow Step', '影歩', 'Time slows down and nothing can hurt you.'] },
+  { id: 'academy', mv: 'broom', mz: [21, 32], n: 'Academy Shall', line: 'Came for the reunion. Stayed for the drink.', c: '216,18,60', art: 'art_academy2.webp', th: 'th_academy.webp', pos: '58% 12%', q: ['Crimson Beam', '紅閃砲', 'A giant beam. It burns away enemy shots.'], e: ['Shadow Step', '影歩', 'Time slows down and nothing can hurt you.'] },
   { id: 'dragon', mv: 'fly', mz: [18, 40], n: 'Dragon Shall', line: 'Yes, the tail is real. Stop asking.', c: '255,70,130', art: 'art_dragon.webp', pos: '48% 0', q: ['Dragon Breath', '竜の息吹', 'Fire across all three levels, close to you.'], e: ['Dragon Scales', '竜鱗の盾', 'A shield that throws shots back.'] },
   { id: 'neon', mv: 'board', mz: [15, 31], n: 'Neon Shall', line: 'Parked the bike on the roof. Don’t ask how.', c: '255,60,110', art: 'art_neon2.webp', th: 'th_neon.webp', pos: '58% 27%', q: ['Bullet Hurricane', '弾丸嵐', 'Shots that chase enemies by themselves.'], e: ['Cold Drink', '一気飲み', 'Heals one heart and doubles your firing speed.'] },
   { id: 'pirate', mv: 'barrel', mz: [22, 25], n: 'Captain Shall', line: 'The ship is in the lake. The lake is fine.', c: '230,40,50', art: 'art_pirate2.webp', th: 'th_pirate.webp', pos: '66% 28%', q: ['Broadside', '一斉砲撃', 'Cannonballs rain down on everyone.'], e: ['Plunder', '略奪', 'One huge slash. Clears shots and steals an item.'] },
