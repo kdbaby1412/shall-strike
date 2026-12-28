@@ -95,13 +95,14 @@ const GY = 25; // height above the ground at which every shot travels, whatever 
 // how each outfit gets around: a broom, wings, a board, a rolling barrel, plain levitation or her own feet
 const lift = () => { const v = SKINS[skin].mv; return v === 'broom' ? 4 + sin(T * 3) * 2 : v === 'fly' ? 6 + sin(T * 9.4) * 2 : v === 'board' ? 4 + sin(T * 4) * .9 : v === 'float' ? 6 + sin(T * 2.2) * 2.4 : v === 'barrel' ? 18 : 0 };
 const tipX = () => PX + SKINS[skin].mz[0] * SK, tipY = () => P.y - lift() - SKINS[skin].mz[1] * SK, SK = .92;
-// the three difficulty levels. ease: time between boss attacks, shot/fly: speed of shots in boss fights and before them, hp: boss health, foes: how busy a stage is, inv: safe seconds after a hit, heli: time between helicopters, pts: points
+// the four difficulty levels. drop: the chance in % of each kind of card for a win, adding up to 100. ease: time between boss attacks, shot/fly: speed of shots in boss fights and before them, hp: boss health, foes: how busy a stage is, inv: safe seconds after a hit, heli: time between helicopters, pts: points
 const MODES = [
-  { n: 'Chill', e: 'Easy', d: 'Slower bosses, more drops. Points ×0.7', ease: 1.6, shot: .88, fly: .8, hp: .8, foes: .72, inv: 2.5, heli: .8, pts: .7 },
-  { n: 'Fight', e: 'Normal', d: 'The way it is meant to be played. Points ×1', ease: 1.25, shot: 1.02, fly: .9, hp: 1, foes: 1, inv: 1.9, heli: 1, pts: 1 },
-  { n: 'Strike', e: 'Hard', d: 'Fast, tough bosses. Points ×1.5', ease: .97, shot: 1.17, fly: 1.02, hp: 1.2, foes: 1.38, inv: 1.6, heli: 1.1, pts: 1.5 },
+  { n: 'Chill', e: 'Easy', d: 'Slower bosses, more drops. Points ×0.7', ease: 1.6, shot: .88, fly: .8, hp: .8, foes: .72, inv: 2.5, heli: .8, pts: .7, drop: { ultra: .5, legendary: 3, rare: 26.5, normal: 70 } },
+  { n: 'Fight', e: 'Normal', d: 'The way it is meant to be played. Points ×1', ease: 1.25, shot: 1.02, fly: .9, hp: 1, foes: 1, inv: 1.9, heli: 1, pts: 1, drop: { ultra: 1, legendary: 6, rare: 30, normal: 63 } },
+  { n: 'Strike', e: 'Hard', d: 'Fast, tough bosses. Points ×1.5', ease: .97, shot: 1.17, fly: 1.02, hp: 1.2, foes: 1.38, inv: 1.6, heli: 1.1, pts: 1.5, drop: { ultra: 2, legendary: 10, rare: 35, normal: 53 } },
+  { n: 'Perish', e: 'Maniac', d: 'No mercy, but the best cards. Points ×2', ease: .82, shot: 1.27, fly: 1.1, hp: 1.38, foes: 1.6, inv: 1.45, heli: 1.1, pts: 2, drop: { ultra: 5, legendary: 15, rare: 38, normal: 42 } },
 ];
-let lvl = [0, 1, 2].includes(store.get('mode', 1)) ? store.get('mode', 1) : 1, M = MODES[lvl];
+let lvl = MODES[store.get('mode', 1)] ? +store.get('mode', 1) : 1, M = MODES[lvl];
 const GRIT = [.94, .9, .7, .74, .98, 1.08, 1.08, .98, .82, .92], climb = (a, b) => a + (b - a) * stage / 9, grit = () => (GRIT[stage] || 1) * M.ease * climb(1.24, .82); // climb: from the first stage to the last, every stage is a step harder // time between a boss's attacks: lower is harder
 const hard = () => phase === 'run' ? (.27 + stage * .067) * M.foes : .85 + stage * .04; // bosses are hard from the very first one
 
@@ -453,11 +454,11 @@ function show() {
 }
 
 // ---------- cards: win a stage, get one ----------
-const RATE = { legendary: 10, ultra: 30, rare: 70, normal: 100 }, GRADES = Object.keys(RATE), RN = { legendary: 'Legendary', ultra: 'Ultra', rare: 'Rare', normal: 'Normal' }, STAR = { legendary: 4, ultra: 3, rare: 2, normal: 1 };
-for (const c of CARDS) if (!RATE[c.r]) { let h = 7; for (const x of c.id) h = (h * 33 + x.charCodeAt(0)) % 9973; c.r = h % 10 < 1 ? 'legendary' : h % 10 < 5 ? 'rare' : 'normal' }
+const GRADES = ['ultra', 'legendary', 'rare', 'normal'], RN = { legendary: 'Legendary', ultra: 'Ultra', rare: 'Rare', normal: 'Normal' }, STAR = { ultra: 4, legendary: 3, rare: 2, normal: 1 };
+for (const c of CARDS) if (!RN[c.r]) { let h = 7; for (const x of c.id) h = (h * 33 + x.charCodeAt(0)) % 9973; c.r = h % 10 < 1 ? 'legendary' : h % 10 < 5 ? 'rare' : 'normal' }
 const mine = () => store.get('cards', {});
-function rollCard(rnd1 = Math.random) {                                   // legendary is tried first (10%), then ultra (30%), then rare (70%), and normal always lands
-  const own = mine(); let r = GRADES.find(g => rnd1() * 100 < RATE[g]) || 'normal', of = t => CARDS.filter(c => c.r === t), fresh = of(r).filter(c => !own[c.id]);
+function rollCard(rnd1 = Math.random) {                                   // one roll against the chances of the level she won on; if every card of that kind is found, a new one of a lesser kind comes instead
+  const own = mine(); let u = rnd1() * 100, r = GRADES.find(g => (u -= M.drop[g]) < 0) || 'normal', of = t => CARDS.filter(c => c.r === t), fresh = of(r).filter(c => !own[c.id]);
   if (!fresh.length && r !== 'normal') for (const t of GRADES.slice(GRADES.indexOf(r) + 1)) { const f = of(t).filter(c => !own[c.id]); if (f.length) { fresh = f; break } }
   const set = fresh.length ? fresh : of(r).length ? of(r) : CARDS, c = set[floor(rnd1() * set.length)], isNew = !own[c.id]; own[c.id] = (own[c.id] || 0) + 1; store.set('cards', own); return { c, isNew };
 }
@@ -471,12 +472,15 @@ function prize(done) {
   const songs = store.get('songs', {}), nu = !songs[stage]; songs[stage] = 1; store.set('songs', songs); $('psong').hidden = !nu; $('psong').querySelector('b').textContent = SONGS[stage];
   const { c, isNew } = rollCard(), box = $('pcard'); prizeGo = done; prizeT = performance.now(); mode = 'prize'; box.innerHTML = ''; const el = cardEl(c, 1); el.onclick = () => zoom(c); box.append(el); box.className = 'flip';
   $('prize').dataset.r = c.r; $('ptitle').textContent = isNew ? 'New card!' : 'You got it again'; $('pline').textContent = c.line; $('pcount').textContent = `${Object.keys(mine()).filter(k => CARDS.some(x => x.id === k)).length} of ${CARDS.length} cards found`;
-  show(); Snd.play('power', .7, c.r === 'legendary' ? .8 : c.r === 'ultra' ? .9 : 1); if (c.r === 'legendary') setTimeout(() => mode === 'prize' && Snd.play('power', .8, 1.5), 350);
+  show(); Snd.play('power', .7, STAR[c.r] > 2 ? .8 : 1); if (STAR[c.r] > 2) setTimeout(() => mode === 'prize' && Snd.play('power', .8, 1.5), 350);
 }
 function prizeDone() { if (mode !== 'prize' || performance.now() - prizeT < 600) return; const d = prizeGo; prizeGo = null; $('pcard').innerHTML = ''; d?.() }
 function album() {
   mode = 'album'; const own = mine(), g0 = $('grid'); g0.innerHTML = ''; 
-  for (const c of [...CARDS].sort((a, b) => STAR[b.r] - STAR[a.r])) { const el = cardEl(c, own[c.id] || 0); el.onclick = () => zoom(c); g0.append(el) } show(); setTab(tab); $('album').scrollTop = 0;
+  for (const c of [...CARDS].sort((a, b) => STAR[b.r] - STAR[a.r])) { const el = cardEl(c, own[c.id] || 0); el.onclick = () => zoom(c); g0.append(el) } rateTable(); show(); setTab(tab); $('album').scrollTop = 0;
+}
+function rateTable() { // the chance of each kind of card on each level; the level chosen now is marked
+  const G = [...GRADES].reverse(); $('rtab').innerHTML = `<tr><th></th>${G.map(g => `<th scope="col"><b class="${g}">${RN[g]}</b></th>`).join('')}</tr>` + MODES.map((m, i) => `<tr class="${i === lvl ? 'on' : ''}"><th scope="row"><i>Shall </i>${m.n}<small>${m.e}</small></th>${G.map(g => `<td>${m.drop[g]}%</td>`).join('')}</tr>`).join('');
 }
 const hasSong = i => !!store.get('songs', {})[i] || i < store.get('stage', 0); // beating a boss unlocks its song
 // the guide book on the home screen
@@ -494,7 +498,7 @@ function demo() { // she jumps up out of the way of a shot, with her afterimage 
   t.fillStyle = '#ff2f5e'; for (const x of [330, 420, 510]) { t.save(); t.translate(x, 200); t.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, r = i % 2 ? 7 : 20; t.lineTo(cos(a) * r, sin(a) * r) } t.closePath(); t.fill(); t.restore() } t.fillStyle = '#fff'; for (const x of [330, 420, 510]) { t.beginPath(); t.arc(x, 200, 5, 0, 7); t.fill() }
 }
 let tab = 'cards';
-function setTab(t) { tab = t; $('grid').hidden = $('rates').hidden = $('thanks').hidden = t !== 'cards'; $('songs').hidden = t === 'cards'; for (const k of ['cards', 'songs']) { $('t' + k).classList.toggle('on', k === t); $('t' + k).setAttribute('aria-selected', k === t) } if (t === 'songs') tracks(); else count() }
+function setTab(t) { tab = t; $('grid').hidden = $('rtab').hidden = $('rates').hidden = $('thanks').hidden = t !== 'cards'; $('songs').hidden = t === 'cards'; for (const k of ['cards', 'songs']) { $('t' + k).classList.toggle('on', k === t); $('t' + k).setAttribute('aria-selected', k === t) } if (t === 'songs') tracks(); else count() }
 function count() { const own = mine(), k = CARDS.filter(c => own[c.id]).length; $('acount').textContent = k ? `${k} of ${CARDS.length} cards found` : 'No cards yet. Win a stage and one is yours.' }
 function tracks(msg) {
   const n = SONGS.filter((_, i) => hasSong(i)).length, box = $('songs'), at = [...box.children].indexOf(document.activeElement); $('acount').textContent = msg || (n ? `${n} of ${SONGS.length} songs found` : 'No songs yet. Beat a boss and its song is yours.'); box.innerHTML = '';

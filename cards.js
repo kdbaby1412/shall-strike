@@ -1,5 +1,5 @@
 // The card collection. To add a card: put NAME.webp (full picture) and NAME_s.webp (300 x 420) in art/cards/ and add a line here.
-// r is the rarity: normal, rare, ultra or legendary. by is who made the picture, if it was not Spadaken. The more artistic the picture, the higher the grade.
+// r is the rarity: normal, rare, legendary or ultra (the best). by is who made the picture, if it was not Spadaken. The more artistic the picture, the higher the grade.
 const CARDS = [
   { id: 'rider', r: 'rare', n: "Night Rider", line: "Parked where the sign said not to." },
   { id: 'break', r: 'normal', n: "Five Minute Break", line: "It has been two hours." },
@@ -27,12 +27,12 @@ const CARDS = [
   { id: 'stroll', r: 'normal', n: "Day Off", line: "No monsters. No boss. Just lunch." },
   { id: 'tokyo', r: 'legendary', n: "Queens of Midnight", line: "The city sleeps when they say so." },
   { id: 'selfie', r: 'normal', n: "Before and After", line: "It was like that when they arrived." },
-  { id: 'dawn', r: 'legendary', n: "Ninefold Dawn", line: "Nine tails, and every one needs brushing.", by: 'OtakuAI Studio' },
-  { id: 'crown', r: 'legendary', n: "Crownbreaker", line: "The crown was like that. The lion saw it.", by: 'OtakuAI Studio' },
-  { id: 'requiem', r: 'legendary', n: "Crimson Requiem", line: "The bats asked for one more song.", by: 'OtakuAI Studio' },
-  { id: 'tide', r: 'ultra', n: "Tidecaller", line: "The headphones are waterproof. Probably.", by: 'OtakuAI Studio' },
-  { id: 'solar', r: 'ultra', n: "Solar Tempest", line: "Do not touch the small sun.", by: 'OtakuAI Studio' },
-  { id: 'ronin', r: 'ultra', n: "Ashen Ronin", line: "The bamboo started it.", by: 'OtakuAI Studio' },
+  { id: 'dawn', r: 'ultra', n: "Ninefold Dawn", line: "Nine tails, and every one needs brushing.", by: 'OtakuAI Studio' },
+  { id: 'crown', r: 'ultra', n: "Crownbreaker", line: "The crown was like that. The lion saw it.", by: 'OtakuAI Studio' },
+  { id: 'requiem', r: 'ultra', n: "Crimson Requiem", line: "The bats asked for one more song.", by: 'OtakuAI Studio' },
+  { id: 'tide', r: 'legendary', n: "Tidecaller", line: "The headphones are waterproof. Probably.", by: 'OtakuAI Studio' },
+  { id: 'solar', r: 'legendary', n: "Solar Tempest", line: "Do not touch the small sun.", by: 'OtakuAI Studio' },
+  { id: 'ronin', r: 'legendary', n: "Ashen Ronin", line: "The bamboo started it.", by: 'OtakuAI Studio' },
   { id: 'overdrive', r: 'normal', n: "Neon Overdrive", line: "The speed limit was a suggestion.", by: 'OtakuAI Studio' },
   { id: 'encore', r: 'normal', n: "Starfall Encore", line: "She only knows one song. They want it again.", by: 'OtakuAI Studio' },
   { id: 'heist', r: 'normal', n: "Midnight Heist", line: "She will give it back. After the photo.", by: 'OtakuAI Studio' },

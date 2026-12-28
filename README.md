@@ -10,7 +10,7 @@ A 2D anime chibi side-scrolling shooter for the browser: 6 Shalls, 10 stages, 10
 | Fire a beam | Space or left click | tap |
 | Skills | A and D | tap the skill icons |
 
-Three levels are on the character screen: Shall Chill (easy), Shall Fight (normal) and Shall Strike (hard). Every stage is harder than the one before, and harder levels give more points.
+Four levels are on the character screen: Shall Chill (easy), Shall Fight (normal), Shall Strike (hard) and Shall Perish (maniac). Every stage is harder than the one before, and harder levels give more points and rarer cards.
 
 ## Run it
 
