@@ -87,7 +87,7 @@ const GY = 25; // height above the ground at which every shot travels, whatever 
 // how each outfit gets around: a broom, wings, a board, a rolling barrel, plain levitation or her own feet
 const lift = () => { const v = SKINS[skin].mv; return v === 'broom' ? 4 + sin(T * 3) * 2 : v === 'fly' ? 6 + sin(T * 9.4) * 2 : v === 'board' ? 4 + sin(T * 4) * .9 : v === 'float' ? 6 + sin(T * 2.2) * 2.4 : v === 'barrel' ? 18 : 0 };
 const tipX = () => PX + SKINS[skin].mz[0] * SK, tipY = () => P.y - lift() - SKINS[skin].mz[1] * SK, SK = .92;
-const GRIT = [.8, .84, .66, .84], grit = () => GRIT[stage] || 1; // the first four bosses attack more often, or a good player walks through them
+const GRIT = [.8, .84, .66, .74, 1, 1.08, 1.06], grit = () => GRIT[stage] || 1; // time between a boss's attacks: lower is harder
 const hard = () => phase === 'run' ? .45 + stage * .075 : .85 + stage * .04; // bosses are hard from the very first one
 
 // ---------- level ----------
@@ -138,7 +138,7 @@ const WAVES = {
   mix() { spawn('skel', lane()); spawn('bat', rnd(3) | 0, 50); if (stage) spawn('pump', lane(110), 110); if (stage > 6) spawn('book', lane(180), 180) },
 };
 const BAG = [['skels', 5, 0, 0], ['bats', 4, 0, 5], ['book', 3, 0, 12], ['broom', 3, 0, 18], ['mix', 3, 0, 24], ['pumps', 4, 1, 0], ['ghost', 3, 1, 8], ['wolves', 3, 2, 6], ['armor', 3, 2, 12], ['tank', 2, 3, 16]];
-const len = () => 38 + stage * 2.4, rate = () => 2 - stage * .045, bv = () => pace * (.98 + .34 * hard()) * (boss ? 1.17 : 1);
+const len = () => 38 + stage * 2.4, rate = () => 2 - stage * .045, bv = () => pace * (.98 + .34 * hard()) * (boss ? 1.16 : 1);
 function shootAt(x, y, v, o = {}) { eb.push({ x, y, vx: -v * bv(), vy: 0, r: 4, t: 0, c: RED, y0: y, ...o }); Snd.play('eshoot', .16) }
 function aimed(x, y, v, off = 0, o) { const a = atan2(P.y - 24 - y, PX - x) + off; shootAt(x, y, 0, { vx: cos(a) * v * bv(), vy: sin(a) * v * bv(), ...o }) }
 const SPEED = 118;
@@ -302,7 +302,7 @@ function hurtFoe(e, d) {
   if (e.k === 'bomb') { boom(e.x, m, 2.2); Snd.play('bigboom', .6); kick(8); for (const f of foes) if (f !== e && hypot(f.x - e.x, f.y - e.y) < 120) hurtFoe(f, 12); add(e.pts); return }
   boom(e.x, m, big ? 1.1 : .62, pick(['boom', 'pop'])); Snd.play(big ? 'bigboom' : 'boom', big ? .6 : .4, rnd(.9, 1.2)); kick(big ? 7 : 2); stop = big ? .06 : .015;
   combo++; comboT = 2.8; kills++; add(e.pts); if (combo === 25 || combo === 60) { B.fury = max(B.fury, 6); say(PX + 40, P.y - 80, 'FEVER', '#ffd34d', 24); Snd.play('power', .6, 1.3) }
-  if (--dropIn <= 0 || big) { dropIn = 9 + (stage >> 2); drop(e.x, m, e.lane) }
+  if (--dropIn <= 0 || big) { dropIn = 6 + (stage >> 2); drop(e.x, m, e.lane) }
 }
 let base = 0, fightT = 0, top3 = 0, bonus = null; // score when this stage began, seconds of boss fight, score at the three minute mark, extra points for a win
 const add = p => { score += p * min(8, 1 + floor(combo / 5)) };
@@ -311,7 +311,7 @@ const add = p => { score += p * min(8, 1 + floor(combo / 5)) };
 const ITEM = { // colour, word
   heart: [PK, 'HP +1'], power: [YE, 'Stronger shots'], charge: [CY, 'Skill +1'], shield: ['150,200,255', 'Shield'], fury: ['255,120,40', 'Double damage'], clover: [GR, ''],
 };
-function which() { const o = [['charge', 4], ['power', P.gun < 5 ? 3 : 0], ['heart', P.hp < 3 ? 3.5 : P.hp < 5 ? 1.3 : 0], ['shield', P.shield ? 0 : 2], ['fury', 2], ['clover', 2]]; let r = rnd(o.reduce((s, x) => s + x[1], 0)); return (o.find(x => (r -= x[1]) < 0) || o[0])[0] }
+function which() { const o = [['charge', 4], ['power', P.gun < 5 ? 3 : 0], ['heart', P.hp < 3 ? 5 : P.hp < 5 ? 2 : 0], ['shield', P.shield ? 0 : 2], ['fury', 2], ['clover', 2]]; let r = rnd(o.reduce((s, x) => s + x[1], 0)); return (o.find(x => (r -= x[1]) < 0) || o[0])[0] }
 const drop = (x, y, l, k = which(), chute = 0) => items.push({ x, y, l, k, t: 0, chute });
 function take(i) {
   let k = i.k; if (k === 'clover') { k = pick(['heart', 'power', 'charge', 'shield', 'fury', 'trick']); if (k === 'trick') { say(PX + 30, P.y - 78, 'Prank!', '#ff7a9c', 20); Snd.play('hurt', .4, 1.4); for (const l of but(P.lane)) warn('broom', l, l * .2); return } say(PX + 30, P.y - 94, 'Lucky', '#8dffb0', 15) }
@@ -320,7 +320,7 @@ function take(i) {
   say(PX + 30, P.y - 76, ITEM[k][1], '#fff', 15); Snd.play(k === 'heart' ? 'heart' : 'power', .6); add(200); burst(PX, P.y - 26, 16, ITEM[k][0], 120);
 }
 // the helicopter flies over and drops crates by parachute; one of them may be a bomb
-function heliCall() { helis.push({ x: W + 70, y: max(24, lanes[0] - 66), t: 0, n: phase === 'boss' ? 2 : 3, bad: Math.random() < .35 + .4 * hard() ? rl() : -1 }); say(W * .6, max(40, lanes[0] - 40), 'Supply drop', '#fff', 16); Snd.play('jump', .3, .6) }
+function heliCall() { helis.push({ x: W + 70, y: max(24, lanes[0] - 66), t: 0, n: 3, bad: Math.random() < .2 + .25 * hard() ? rl() : -1 }); say(W * .6, max(40, lanes[0] - 40), 'Supply drop', '#fff', 16); Snd.play('jump', .3, .6) }
 function heliStep(h, dt) {
   h.t += dt; h.x -= 128 * dt; h.y += sin(h.t * 3) * 6 * dt; h.d ??= 0;
   if (h.d < h.n && h.x < W * (.9 - h.d * .14)) { const l = h.order ? h.order[h.d] : (h.order = [0, 1, 2].sort(() => rnd() - .5))[0]; if (h.d === h.bad) spawn('bomb', l, 0, { x: h.x, y: h.y + 20, vy: 1, hp: 1, mh: 1 }); else drop(h.x, h.y + 20, l, undefined, 1); h.d++ }
@@ -529,13 +529,13 @@ function talkStep(dt) { if (tk && tk.line && tk.n < tk.line[1].length) { tk.n = 
 function director(dt) {
   st += dt;
   if (tuto < 4) { if (tuto === 1 && (P.lane < 2 || st > 9)) { tuto = 2; beams = 0; hint() } else if (tuto === 2 && beams > 2) { tuto = 3; hint() } else if (tuto === 3 && (cds[0] > 0 || cds[1] > 0 || st > 24)) { tuto = 4; hint() } }
-  if (phase === 'run' || phase === 'boss') if ((heliT -= dt) < 0) { heliT = phase === 'boss' ? 17 + stage * .5 : rnd(15, 21); heliCall() }
+  if (phase === 'run' || phase === 'boss') if ((heliT -= dt) < 0) { heliT = phase === 'boss' ? 12 + stage * .3 : rnd(11, 15); heliCall() }
   if (phase === 'run') {
     if (st > len()) { phase = 'warn'; endT = 1.7; fillFloors(); Snd.music(null) }
     else if ((next -= dt) < 0) { const bag = BAG.filter(b => stage >= b[2] && st >= b[3]); let r = rnd(bag.reduce((s, b) => s + b[1], 0)); const w = bag.find(b => (r -= b[1]) < 0) || bag[0]; WAVES[w[0]](); next = rate() * (1.15 - .35 * st / len()) * rnd(.85, 1.2) + (w[0] === 'tank' || w[0] === 'armor' ? .9 : 0) }
   } else if (phase === 'warn') {
     const far = segs.some(q => q.a - cam > 92); roll = far ? min(1.8, roll + dt * 2) : max(0, roll - dt / 1.2); if (!far) endT -= dt;
-    if (endT < 0 && !foes.some(e => e.x > PX - 40)) { roll = 0; eb = []; const k = STAGES[stage].boss, fight = () => { mode = 'play'; phase = 'boss'; Snd.music('boss' + (stage + 1)); heliT = 12; show(); card(BOSSES[k].t, BOSSES[k].n, `rgb(${BOSSES[k].c})`); Snd.play('warn', .5) };
+    if (endT < 0 && !foes.some(e => e.x > PX - 40)) { roll = 0; eb = []; const k = STAGES[stage].boss, fight = () => { mode = 'play'; phase = 'boss'; Snd.music('boss' + (stage + 1)); heliT = 7; show(); card(BOSSES[k].t, BOSSES[k].n, `rgb(${BOSSES[k].c})`); Snd.play('warn', .5) };
       const hp = HP[stage]; boss = { k, boss: 1, lane: 1, x: W + 70, y: lanes[1], hp, mh: hp, w: 52, h: 92, pts: 5000 + stage * 1500, t: 0, c: 1.4, f: 0, hit: 0, sh: 0 }; phase = 'enter'; endT = 1.2; boss.fight = fight; if (!items.length) drop(W + 30, lanes[1] - 24, 1, P.hp < 4 ? 'heart' : 'charge') }
     else if (endT < -5) for (const e of foes) e.gone = 1;
   } else if (phase === 'enter') { if (!foes.includes(boss)) foes.push(boss); boss.x += (homeX() - boss.x) * dt * 4; if ((endT -= dt) < 0) { const f = boss.fight; phase = 'boss'; if (seenTalk[stage]) f(); else { seenTalk[stage] = 1; talk(BOSSES[boss.k].pre, boss.k, f) } } }
