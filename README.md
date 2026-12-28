@@ -10,6 +10,8 @@ A 2D anime chibi side-scrolling shooter for the browser: 6 Shalls, 10 stages, 10
 | Fire a beam | Space or left click | tap |
 | Skills | A and D | tap the skill icons |
 
+Easy, Normal and Hard are on the character screen. Every stage is harder than the one before, and harder levels give more points.
+
 ## Run it
 
 Plain HTML and JavaScript, nothing to install or build. The sound needs a web server, so from this folder run:
