@@ -457,22 +457,24 @@ function show() {
 const GRADES = ['ultra', 'legendary', 'rare', 'normal'], RN = { legendary: 'Legendary', ultra: 'Ultra', rare: 'Rare', normal: 'Normal' }, STAR = { ultra: 4, legendary: 3, rare: 2, normal: 1 };
 for (const c of CARDS) if (!RN[c.r]) { let h = 7; for (const x of c.id) h = (h * 33 + x.charCodeAt(0)) % 9973; c.r = h % 10 < 1 ? 'legendary' : h % 10 < 5 ? 'rare' : 'normal' }
 const mine = () => store.get('cards', {});
-function rollCard(rnd1 = Math.random) {                                   // one roll against the chances of the level she won on; if every card of that kind is found, a new one of a lesser kind comes instead
-  const own = mine(); let u = rnd1() * 100, r = GRADES.find(g => (u -= M.drop[g]) < 0) || 'normal', of = t => CARDS.filter(c => c.r === t), fresh = of(r).filter(c => !own[c.id]);
+function rollCard(rnd1 = Math.random, sure) {                                   // one roll against the chances of the level she won on; if every card of that kind is found, a new one of a lesser kind comes instead
+  const own = mine(); let u = rnd1() * 100, r = sure || GRADES.find(g => (u -= M.drop[g]) < 0) || 'normal', of = t => CARDS.filter(c => c.r === t), fresh = of(r).filter(c => !own[c.id]);
   if (!fresh.length && r !== 'normal') for (const t of GRADES.slice(GRADES.indexOf(r) + 1)) { const f = of(t).filter(c => !own[c.id]); if (f.length) { fresh = f; break } }
   const set = fresh.length ? fresh : of(r).length ? of(r) : CARDS, c = set[floor(rnd1() * set.length)], isNew = !own[c.id]; own[c.id] = (own[c.id] || 0) + 1; store.set('cards', own); return { c, isNew };
 }
 function cardEl(c, n) {
   const b = document.createElement('button'); b.className = 'cd ' + c.r + (n ? '' : ' no'); b.setAttribute('aria-label', n ? `${c.n}, ${RN[c.r]}` : `${RN[c.r]} card, not found yet`); if (!n) b.disabled = true;
-  b.innerHTML = '<span class="pic"></span><span class="rr"></span><span class="nm"></span>'; const [a, t, m] = b.children; if (n) { a.style.backgroundImage = `url(art/cards/${c.id}_s.webp)`; if (n > 1) { const u = document.createElement('em'); u.textContent = '×' + n; b.append(u) } } else a.textContent = '?';
+  b.innerHTML = '<span class="pic"></span><span class="rr"></span><span class="nm"></span>'; const [a, t, m] = b.children; if (n) { a.style.backgroundImage = `url(art/cards/${c.id}_s.webp)`; if (n > 1) { const u = document.createElement('em'); u.textContent = '×' + n; b.append(u) } } else a.textContent = '?'; if (n && !calm && c.r === 'ultra' && ULTRA.has(c.id)) ULTRA.thumb(a, c.id);
   t.innerHTML = `<i>${'★'.repeat(STAR[c.r])}</i>${RN[c.r]}`; m.textContent = n ? c.n : 'Not found yet'; return b;
 }
 let prizeGo = null, prizeT = 0;
 function prize(done) {
   const songs = store.get('songs', {}), nu = !songs[stage]; songs[stage] = 1; store.set('songs', songs); $('psong').hidden = !nu; $('psong').querySelector('b').textContent = SONGS[stage];
-  const { c, isNew } = rollCard(), box = $('pcard'); prizeGo = done; prizeT = performance.now(); mode = 'prize'; box.innerHTML = ''; const el = cardEl(c, 1); el.onclick = () => zoom(c); box.append(el); box.className = 'flip';
-  $('prize').dataset.r = c.r; $('ptitle').textContent = isNew ? 'New card!' : 'You got it again'; $('pline').textContent = c.line; $('pcount').textContent = `${Object.keys(mine()).filter(k => CARDS.some(x => x.id === k)).length} of ${CARDS.length} cards found`;
+  const gift = stage === 9 && !store.get('gift10', 0); if (gift) store.set('gift10', 1); // the first win over the last boss, once ever: an Ultra card for sure
+  const { c, isNew } = rollCard(Math.random, gift && 'ultra'), box = $('pcard'); prizeGo = done; prizeT = performance.now(); mode = 'prize'; box.innerHTML = ''; const el = cardEl(c, 1); el.onclick = () => zoom(c); box.append(el); box.className = 'flip';
+  $('prize').dataset.r = c.r; $('ptitle').textContent = gift ? 'You beat Draconia! Ultra gift' : isNew ? 'New card!' : 'You got it again'; $('pline').textContent = c.line; $('pcount').textContent = `${Object.keys(mine()).filter(k => CARDS.some(x => x.id === k)).length} of ${CARDS.length} cards found`;
   show(); Snd.play('power', .7, STAR[c.r] > 2 ? .8 : 1); if (STAR[c.r] > 2) setTimeout(() => mode === 'prize' && Snd.play('power', .8, 1.5), 350);
+  if (!calm && c.r === 'ultra' && ULTRA.has(c.id)) ULTRA.load(c.id).then(() => { if (mode !== 'prize' || prizeGo !== done || !$('zoom').hidden) return; zoom(c, true); setTimeout(() => { if (ULTRA.big) { Snd.play('bigboom', .5, 1.2); Snd.play('power', .8, 1.5) } }, 980) }).catch(() => {});
 }
 function prizeDone() { if (mode !== 'prize' || performance.now() - prizeT < 600) return; const d = prizeGo; prizeGo = null; $('pcard').innerHTML = ''; d?.() }
 function album() {
@@ -543,9 +545,13 @@ function lnext() {
   const e = lad.mine, go = lad.go; lad.n++; if (!e) return title(); lad.mine = lad.go = null;
   if (WORLD) { const q = store.get('unsent', {}); if (!(q[lad.s]?.s >= e.s)) { q[lad.s] = { n: e.n, s: e.s, k: e.k }; store.set('unsent', q) } send() } go?.();
 }
-let zoomFrom = null;
-function zoom(c) { zoomFrom = document.activeElement; const z = $('zoom'); z.dataset.r = c.r; $('zimg').src = `art/cards/${c.id}.webp`; $('zimg').alt = c.n; $('zname').textContent = c.n; $('zline').textContent = c.line; $('zby').innerHTML = c.by ? `Image by <b>${c.by}</b>` : 'Images sponsored by <b>Spadaken</b>'; $('zrar').innerHTML = `<i>${'★'.repeat(STAR[c.r])}</i>${RN[c.r]}`; z.hidden = false; Snd.play('click', .5); $('zclose').focus({ preventScroll: true }) }
-function unzoom() { $('zoom').hidden = true; $('zimg').removeAttribute('src'); zoomFrom?.isConnected && zoomFrom.focus({ preventScroll: true }) }
+let zoomFrom = null, zoomT = 0, zoomC = null;
+function zoom(c, won) { // an Ultra card is alive here; won: it spins in and opens with a flash
+  zoomFrom = document.activeElement; zoomC = c; zoomT = won ? performance.now() + 1300 : 0; const z = $('zoom'); z.dataset.r = c.r; $('zimg').src = `art/cards/${c.id}.webp`; $('zimg').alt = c.n; $('zname').textContent = c.n; $('zline').textContent = c.line; $('zby').innerHTML = c.by ? `Image by <b>${c.by}</b>` : 'Images sponsored by <b>Spadaken</b>'; $('zrar').innerHTML = `<i>${'★'.repeat(STAR[c.r])}</i>${RN[c.r]}`; z.hidden = false; Snd.play('click', .5); $('zclose').focus({ preventScroll: true });
+  ULTRA.close(); $('zimg').hidden = false; const live = () => { if ($('zoom').hidden || zoomC !== c) return; $('zimg').hidden = true; $('upic').setAttribute('aria-label', c.n + ', animated card'); ULTRA.open(c.id, won) };
+  if (!calm && c.r === 'ultra' && ULTRA.has(c.id)) if (ULTRA.im(c.id)) live(); else ULTRA.load(c.id).then(live).catch(() => {});
+}
+function unzoom() { if (performance.now() < zoomT) return; ULTRA.close(); zoomC = null; $('zoom').hidden = true; $('zimg').removeAttribute('src'); zoomFrom?.isConnected && zoomFrom.focus({ preventScroll: true }) }
 
 function pause(on) { if (on && mode === 'play') { mode = 'pause'; Snd.duck(1); show(); $('resume').focus({ preventScroll: true }) } else if (!on && mode === 'pause') { mode = 'play'; Snd.duck(0); show() } }
 
@@ -891,7 +897,7 @@ addEventListener('blur', () => pause(true)); document.addEventListener('visibili
 
 // ---------- start ----------
 let prev = 0;
-function frame(t) { const ms = t - prev || 0, all = min(.068, ms / 1000), n = all > .034 ? 2 : 1, dt = all / n; prev = t; keepUp(ms, t); if (mode === 'play') { for (let i = 0; i < n && mode === 'play'; i++) step(dt); draw(); hud() } else if (mode === 'talk' || mode === 'prize') { T += dt; if (boss) boss.f += dt * 10; talkStep(dt); draw() } requestAnimationFrame(frame) }
+function frame(t) { const ms = t - prev || 0, all = min(.068, ms / 1000), n = all > .034 ? 2 : 1, dt = all / n; prev = t; keepUp(ms, t); if (mode === 'play') { for (let i = 0; i < n && mode === 'play'; i++) step(dt); draw(); hud() } else if (mode === 'talk' || mode === 'prize') { T += dt; if (boss) boss.f += dt * 10; talkStep(dt); draw() } ULTRA.tick(t); requestAnimationFrame(frame) }
 (async () => {
   setTouch(matchMedia('(pointer:coarse)').matches); Snd.mute(Snd.muted); resize(); const bar = $('load').querySelector('i'); bar.style.width = '30%';
   await Promise.race([Promise.allSettled([load('full.webp'), document.fonts.load('40px "Dela Gothic One"', 'Shall蝶' + KANA), document.fonts.load('700 16px "Zen Maru Gothic"', 'Shall')]), new Promise(r => setTimeout(r, 4000))]);
