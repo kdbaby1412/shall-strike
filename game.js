@@ -693,18 +693,18 @@ function drawShot(b) {
 }
 function spirit(b) { // patronus: a shining beast that crosses a whole level
   const d = b.g === 'dragon', im = IMG['spirit_' + b.g + '.webp']; glow(b.c, 0, 0, 80, .8); g.globalCompositeOperation = 'lighter'; if (im) { const w = d ? 140 : 118, h = w * im.height / im.width; for (let i = 2; i >= 0; i--) { g.globalAlpha = i ? .25 : 1; g.save(); g.translate(i * 22, 0); g.scale(-1, 1 + sin(b.t * 12) * .06); g.drawImage(im, -w * .62, -h * .56, w, h); g.restore() } } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' }
-// the danger sign: a red and yellow triangle next to Shall, on each level that is about to be hit. Drawn once in each colouring, then blended, so it blinks smoothly
-const DANGER = { line: 1, warn: 1, aim: 1, rune: 1, hammer: 1, back: 1 }; let signs = null;
-function sign(a, b) {
+// the danger sign: a small red and yellow triangle next to Shall, on each level that is about to be hit. It pulses softly, no blinking
+const DANGER = { line: 1, warn: 1, aim: 1, rune: 1, hammer: 1, back: 1 }; let signPic = null;
+function sign(a = '#e3122f', b = '#ffd21f') {
   const c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d'), tri = r => { x.beginPath(); x.moveTo(0, -r); x.lineTo(r * .98, r * .74); x.lineTo(-r * .98, r * .74); x.closePath() }; x.translate(96, 104); x.lineJoin = 'round';
   tri(62); x.strokeStyle = INK; x.lineWidth = 44; x.stroke(); x.strokeStyle = a; x.lineWidth = 28; x.stroke(); x.fillStyle = a; x.fill(); tri(40); x.strokeStyle = x.fillStyle = b; x.lineWidth = 12; x.stroke(); x.fill();
   x.fillStyle = INK; x.beginPath(); x.moveTo(-9, -33); x.quadraticCurveTo(0, -40, 9, -33); x.lineTo(5, 8); x.lineTo(-5, 8); x.closePath(); x.fill(); x.beginPath(); x.arc(0, 21, 7.5, 0, 7); x.fill(); return c;
 }
 function danger() {
-  signs ||= [sign('#e3122f', '#ffd21f'), sign('#ffd21f', '#e3122f')]; const s = calm ? 0 : sin(T * 19), k = clamp(.5 + s * 2.4, 0, 1);
+  signPic ||= sign(); const s = calm ? 1 : sin(T * 8);
   for (const l of three) for (const side of [0, 1]) {
     let m = null; for (const t of tel) if (DANGER[t.kind] && t.y === l && t.t >= 0 && !(t.from && t.from.dying) && (t.kind === 'back' || t.left ? 1 : 0) === side && (!m || t.t > m.t)) m = t; if (!m) continue;
-    const z = (42 + (calm ? 0 : 2.5 * s)) * (.6 + .4 * ease(m.t * 9)), x = side ? max(20, PX - 48) : PX + 62, y = lanes[l] - 30; g.globalAlpha = min(1, m.t * 12); g.drawImage(signs[0], x - z / 2, y - z / 2, z, z); g.globalAlpha *= k; g.drawImage(signs[1], x - z / 2, y - z / 2, z, z); g.globalAlpha = 1;
+    const z = 23 * (.7 + .3 * ease(m.t * 7)), x = side ? max(16, PX - 44) : PX + 52, y = lanes[l] - 28; g.globalAlpha = min(1, m.t * 9) * (.86 + .14 * s); g.drawImage(signPic, x - z / 2, y - z / 2, z, z); g.globalAlpha = 1;
   }
 }
 function drawTel(t) {
