@@ -6,9 +6,29 @@ window.SHARE = (() => {
   const pic = src => new Promise((ok, no) => { const i = new Image; i.onload = () => ok(i); i.onerror = no; i.src = src });
   // d: { end: 'boss' | 'all' | 'down', boss, place, score, level, hard, skin, week, bg }
   const head = d => d.end === 'all' ? ['I beat', 'all 10 bosses'] : d.end === 'boss' ? ['I beat', BOSSES[d.boss].n] : d.boss ? [BOSSES[d.boss].n, 'got me'] : ['I fell at', d.place];
-  const words = d => { const b = d.boss && BOSSES[d.boss].n, s = num(d.score); return (d.end === 'all' ? `Ten bosses down, ${s} points, and I finally got my drink. Your turn.` : d.end === 'boss' ? `${b} is down. ${s} points on ${d.hard}. Your turn.` : b ? `${b} got me at ${s} points. Do better.` : `I fell at ${d.place} with ${s} points. Do better.`) + ' #ShallStrike' };
+  const words = d => { if (d.h) return sayCan(d); const b = d.boss && BOSSES[d.boss].n, s = num(d.score); return (d.end === 'all' ? `Ten bosses down, ${s} points, and I finally got my drink. Your turn.` : d.end === 'boss' ? `${b} is down. ${s} points on ${d.hard}. Your turn.` : b ? `${b} got me at ${s} points. Do better.` : `I fell at ${d.place} with ${s} points. Do better.`) + ' #ShallStrike' };
+
+  // d.h: a friend from the vending machine instead of a run
+  const STARS = ['', 'One star', 'Two stars', 'Three stars', 'Four stars'], sayCan = d => { const n = d.h.n, s = STARS[d.h.s]; return (d.h.s === 4 ? `${n} just fell out of a vending machine. ${s}. Jealous?` : d.h.s === 3 ? `${n} just fell out of a vending machine. ${s}. Not bad.` : d.h.s === 2 ? `${n} came out of a can today. ${s}. Lucky can.` : `I opened a can and got a ${n}. ${s}. I love it anyway.`) + ' #ShallStrike' };
+  async function paintCan(d) {
+    const h = d.h, col = ['', '#e9e4f5', '#5cc8ff', '#ffd34d', '#ff8ae2'][h.s], c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), MARU = '"Zen Maru Gothic",sans-serif', no = () => null;
+    const [bg, art, chibi, can] = await Promise.all([pic('art/m/alley.webp'), pic(`art/m/f_${h.id}.webp`), h.pet ? null : pic(`art/m/c_${h.id}.webp`).catch(no), pic('art/m/can.webp').catch(no), document.fonts.load(`40px ${BIG}`, 'ShallStrike★' + h.n + h.sk + h.jp).catch(no), document.fonts.load('900 40px "Zen Maru Gothic"', 'abc').catch(no)]);
+    const cover = (im, x, y, w, hh, fy = .5) => { const r = Math.max(w / im.width, hh / im.height), a = im.width * r, b = im.height * r; g.drawImage(im, x + (w - a) / 2, y + (hh - b) * fy, a, b) }, shape = p => { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath() };
+    const text = (s, x, y, z, fill, max, { edge = 0, al = 'left', f = BIG, w = '400', drop = 0 } = {}) => { g.textAlign = al; g.font = `${w} ${z}px ${f}`; const m = g.measureText(s).width; if (max && m > max) { z *= max / m; g.font = `${w} ${z}px ${f}` } if (drop) { g.fillStyle = RED; g.fillText(s, x + drop, y + drop) } if (edge) { g.lineJoin = 'round'; g.lineWidth = edge; g.strokeStyle = INK; g.strokeText(s, x, y) } g.fillStyle = fill; g.fillText(s, x, y); return z };
+    cover(bg, 0, 0, S, S); g.fillStyle = 'rgba(23,16,43,.5)'; g.fillRect(0, 0, S, S); g.save(); g.translate(700, 430); g.fillStyle = `rgba(${h.c},.3)`; for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(1300 * Math.cos(a), 1300 * Math.sin(a)); g.lineTo(1300 * Math.cos(a + .11), 1300 * Math.sin(a + .11)); g.fill() } g.restore();
+    // the friend in a slanted panel; the edge shows the stars
+    const P = [[520, 64], [1022, 64], [958, 752], [456, 752]]; let edge = col; if (h.s === 4) { edge = g.createLinearGradient(456, 64, 1022, 752); ['#ff9aa8', '#ffe28a', '#9df5b8', '#8fd0ff', '#e7a4ff'].forEach((q, i) => edge.addColorStop(i / 4, q)) }
+    g.lineJoin = 'miter'; for (const [w, q] of [[66, INK], [46, edge], [16, '#fff']]) { shape(P); g.lineWidth = w; g.strokeStyle = q; g.stroke() } g.save(); shape(P); g.clip(); g.fillStyle = `rgb(${h.c})`; g.fillRect(440, 40, 620, 740); cover(art, 456, 64, 566, 688, h.pet ? .5 : .3); g.restore();
+    if (can) { g.save(); g.translate(208, 505); g.rotate(-.16); const z = 330; g.shadowColor = `rgba(${h.c},.9)`; g.shadowBlur = 50; g.drawImage(can, -z * can.width / can.height / 2, -z / 2, z * can.width / can.height, z); g.restore() }
+    if (chibi) { const z = Math.min(330, 300 * chibi.height / chibi.width), w = z * chibi.width / chibi.height; g.save(); g.shadowColor = 'rgba(23,16,43,.8)'; g.shadowBlur = 24; g.drawImage(chibi, 392 - w / 2, 792 - z, w, z); g.restore() }
+    g.save(); g.transform(1, 0, -.12, 1, 0, 0); text('Shall', 62, 136, 104, '#fff', 0, { edge: 18, drop: 7 }); text('Strike', 62, 240, 104, '#fff', 0, { edge: 18, drop: 7 }); g.restore();
+    // name, stars and what they do
+    shape([[-20, 806], [1100, 776], [1100, 1000], [-20, 1000]]); g.fillStyle = INK; g.fill(); g.lineWidth = 8; g.strokeStyle = PAPER; g.stroke(); text('★'.repeat(h.s), 46, 872, 50, col, 0); text(h.n, 46, 962, 84, '#fff', 560); text(h.sk, 1034, 884, 42, col, 410, { al: 'right' }); text('My friend from a can', 1034, 946, 33, '#d9cef0', 400, { al: 'right', f: MARU, w: '900' });
+    g.fillStyle = RED; g.fillRect(0, 1000, S, 80); text('Play free in your browser', 48, 1052, 33, '#fff', 0, { f: MARU, w: '900' }); text('shallstrike.win', 1034, 1055, 42, '#fff', 0, { al: 'right' }); return c;
+  }
 
   async function paint(d) {
+    if (d.h) return paintCan(d);
     const k = SKINS[d.skin], c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), stamp = d.end === 'all' ? '全制覇!' : d.end === 'boss' ? '撃破!' : '再戦!', t = head(d);
     const [bg, art, face] = await Promise.all([pic(`art/${d.bg}_bg.webp`), pic('art/' + k.art), d.boss ? pic(`art/face_${d.boss}.webp`) : null, document.fonts.load(`40px ${BIG}`, 'Shall ' + stamp + t.join('') + '0123456789,').catch(() => {}), document.fonts.load('900 40px "Zen Maru Gothic"', 'abc').catch(() => {})]);
     const cover = (im, x, y, w, h, fx = .5, fy = .5, z = 1) => { const r = Math.max(w / im.width, h / im.height) * z, a = im.width * r, b = im.height * r; g.drawImage(im, x + (w - a) * fx, y + (h - b) * fy, a, b) };
@@ -42,14 +62,14 @@ window.SHARE = (() => {
   async function sheet(o) { try { await navigator.share(o); say('Done. Now they know.') } catch (e) { if (e.name !== 'AbortError') { save(); say('That did not work. I saved the picture instead.') } } }
   const act = {
     async x() { const c = !touch() && await copyPic(); go('https://x.com/intent/post?' + new URLSearchParams({ text: words(now), url: URL_ }), c ? 'Picture copied. Paste it into the post.' : 'Your words are in. Post it.') },
-    async f() { const c = await copyText(); go('https://www.facebook.com/sharer/sharer.php?' + new URLSearchParams({ u: URL_ }), c ? 'Your words are copied. Paste them into the post.' : 'The link is in. Add your score.') },
+    async f() { const c = await copyText(); go('https://www.facebook.com/sharer/sharer.php?' + new URLSearchParams({ u: URL_ }), c ? 'Your words are copied. Paste them into the post.' : now.h ? 'The link is in. Add your friend.' : 'The link is in. Add your score.') },
     async i() { if (touch() && canFile()) { say('Pick Instagram in the menu.'); return sheet({ files: [file()] }) } const s = save(), c = await copyText(); go('https://www.instagram.com/', `${s ? 'Picture saved' : 'Take a screenshot'}${c ? ', words copied' : ''}. On Instagram, press + and pick it.`) },
     s() { say(save() ? 'Saved. Look in your downloads.' : 'The picture is not ready yet.') },
     m() { sheet({ files: [file()], text: words(now) + ' ' + URL_ }) },
   };
   async function open(d) {
     const n = ++turn; now = d; png = jpg = null; say('Painting your picture'); $('share').classList.add('wait'); $('shpic').removeAttribute('src'); $('shm').hidden = true; $('share').showModal(); $('share').scrollTop = 0; $('shx_').focus({ preventScroll: true });
-    try { const c = await paint(d), [a, b] = await Promise.all([blob(c, 'image/jpeg', .92), blob(c, 'image/png')]); if (n !== turn) return; jpg = a; png = b; if (shown) URL.revokeObjectURL(shown); shown = URL.createObjectURL(jpg); $('shpic').src = shown; $('shpic').alt = `${head(d).join(' ')}. ${num(d.score)} points on ${d.level}.`; $('shm').hidden = !(touch() && canFile()); say('') }
+    try { const c = await paint(d), [a, b] = await Promise.all([blob(c, 'image/jpeg', .92), blob(c, 'image/png')]); if (n !== turn) return; jpg = a; png = b; if (shown) URL.revokeObjectURL(shown); shown = URL.createObjectURL(jpg); $('shpic').src = shown; $('shpic').alt = d.h ? `${d.h.n}, ${STARS[d.h.s].toLowerCase()}, from the vending machine.` : `${head(d).join(' ')}. ${num(d.score)} points on ${d.level}.`; $('shm').hidden = !(touch() && canFile()); say('') }
     catch (e) { if (n === turn) say('No picture this time. The links still work.') } finally { if (n === turn) $('share').classList.remove('wait') }
   }
   for (const [id, k] of [['shx_', 'x'], ['shf', 'f'], ['shi', 'i'], ['shs', 's'], ['shm', 'm']]) $(id).onclick = () => { if (k !== 'x' && k !== 'f' && $('share').classList.contains('wait')) return; act[k]() };
