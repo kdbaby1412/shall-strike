@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Shall Strike</title>
+<meta name="description" content="A free 2D anime chibi shooter in your browser. Ten stages, ten bosses, six Shalls, and one very late drink. PC and phone.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Shall Strike"><meta property="og:title" content="Shall Strike: free anime chibi shooter"><meta property="og:description" content="Ten stages, ten bosses, six Shalls, one very late drink. Play free in your browser, on PC or phone.">
+<meta property="og:url" content="https://shallstrike.win/"><meta property="og:image" content="https://shallstrike.win/art/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Shall with her drink, and the bosses who are in her way">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Shall Strike: free anime chibi shooter"><meta name="twitter:description" content="Ten stages, ten bosses, six Shalls, one very late drink. Play free in your browser."><meta name="twitter:image" content="https://shallstrike.win/art/og.jpg">
 <meta name="claude:search" content="Shall Strike is a 2D Japanese anime chibi side-scrolling shooter. Pick one of six Shall outfits, each with two skills on A and D, move up and down between three levels with the arrow keys, press Space or click to fire beams, catch helicopter supply drops and beat ten character bosses with manga skill cut-ins and a short funny story. Plays with mouse and keyboard or by tapping on a phone.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -175,14 +179,14 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
 /* news: a small tab on the bottom edge of the home screen, and the sheet it opens */
 #btabs{position:absolute;bottom:0;right:calc(5vw + var(--r));display:flex;align-items:end;gap:10px;z-index:2}#btabs svg{width:20px;height:20px}:is(#sopen,#uopen){display:flex;align-items:center;gap:8px}:is(#nopen,#sopen,#uopen){min-height:44px;padding:9px 24px calc(7px + var(--b));font:400 17px/1.2 var(--big);background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-bottom:0;border-radius:12px 12px 0 0;cursor:pointer}:is(#nopen,#sopen,#uopen):focus-visible{outline-offset:-7px;outline-color:var(--red)}
 @media(hover:hover){:is(#nopen,#sopen,#uopen):hover{background:#fff}}
-:is(#news,#sets,#acc){margin:auto auto 0;width:min(620px,100vw);max-width:none;max-height:92vh;overflow:auto;padding:26px 30px calc(28px + var(--b));background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-bottom:0;border-radius:18px 18px 0 0;font-size:19px;line-height:1.55}
-:is(#news,#sets,#acc)::backdrop{background:rgba(23,16,43,.66)}:is(#news,#sets,#acc)[open]{animation:nup .28s cubic-bezier(.2,.9,.3,1)}@keyframes nup{from{transform:translateY(60px);opacity:0}}
-:is(#news,#sets,#acc) h2{font:400 30px/1.1 var(--big);color:var(--red);margin:0 0 14px}#news p{margin:0}#news .free{margin-top:3.1em}#news a{color:var(--red);font-weight:900;white-space:nowrap}#news a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-:is(#nclose,#sclose,#uclose){position:absolute;top:14px;right:14px;width:46px;height:46px;font-size:21px;line-height:1;background:none;color:var(--ink);border:0;cursor:pointer}:is(#nclose,#sclose,#uclose):focus-visible{outline-color:var(--red);outline-offset:-4px}
+:is(#news,#sets,#acc,#share){margin:auto auto 0;width:min(620px,100vw);max-width:none;max-height:92vh;overflow:auto;padding:26px 30px calc(28px + var(--b));background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-bottom:0;border-radius:18px 18px 0 0;font-size:19px;line-height:1.55}
+:is(#news,#sets,#acc,#share)::backdrop{background:rgba(23,16,43,.66)}:is(#news,#sets,#acc,#share)[open]{animation:nup .28s cubic-bezier(.2,.9,.3,1)}@keyframes nup{from{transform:translateY(60px);opacity:0}}
+:is(#news,#sets,#acc,#share) h2{font:400 30px/1.1 var(--big);color:var(--red);margin:0 0 14px}#news p{margin:0}#news .free{margin-top:3.1em}#news a{color:var(--red);font-weight:900;white-space:nowrap}#news a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+:is(#nclose,#sclose,#uclose,#shclose){position:absolute;top:14px;right:14px;width:46px;height:46px;font-size:21px;line-height:1;background:none;color:var(--ink);border:0;cursor:pointer}:is(#nclose,#sclose,#uclose,#shclose):focus-visible{outline-color:var(--red);outline-offset:-4px}
 @media(orientation:portrait){#btabs{right:auto;left:14px;flex-direction:row-reverse}#sopen span{display:none}#title #legal{left:128px;right:10px;font-size:12px;text-align:right}}
-@media(orientation:landscape) and (max-height:460px){#btabs{right:auto;left:calc(4vw + var(--l));flex-direction:row-reverse}#btabs svg{width:17px;height:17px}:is(#nopen,#sopen,#uopen){min-height:34px;padding:5px 20px calc(4px + var(--b));font-size:15px}:is(#news,#sets,#acc){font-size:16px;padding:16px 22px 18px}:is(#news,#sets,#acc) h2{font-size:23px;margin-bottom:8px}#news .free{margin-top:2.2em}}
+@media(orientation:landscape) and (max-height:460px){#btabs{right:auto;left:calc(4vw + var(--l));flex-direction:row-reverse}#btabs svg{width:17px;height:17px}:is(#nopen,#sopen,#uopen){min-height:34px;padding:5px 20px calc(4px + var(--b));font-size:15px}:is(#news,#sets,#acc,#share){font-size:16px;padding:16px 22px 18px}:is(#news,#sets,#acc,#share) h2{font-size:23px;margin-bottom:8px}#news .free{margin-top:2.2em}}
 @media(orientation:landscape) and (max-height:340px){#btabs{left:auto;right:calc(12px + var(--r));flex-direction:row}#sopen span{display:none}#title #legal{right:calc(122px + var(--r))}}
-@media(prefers-reduced-motion:reduce){:is(#news,#sets,#acc)[open]{animation:none}}
+@media(prefers-reduced-motion:reduce){:is(#news,#sets,#acc,#share)[open]{animation:none}}
 /* weekly boss */
 .go.wk{background:#6a2bd0;color:#fff}.go.wk:hover{background:var(--ink)}
 #intro{position:fixed;inset:0;background:#05030d;display:grid;place-items:center;z-index:3}#intro::before{content:"";position:absolute;inset:-30px;background:url(art/weekly/cover.webp) 50%/cover;filter:blur(18px) brightness(.32)}
@@ -205,7 +209,7 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
 @media(orientation:portrait){#title .row{gap:11px 12px;max-width:100%;width:auto}#title .row i{margin-top:-11px}#title .row .go,#title .row .go#start{padding:12px 15px;font-size:17px}}@media(max-width:379px) and (orientation:portrait){#title .row .go,#title .row .go#start{padding:12px 12px;font-size:16px}}
 .gwk{display:block;width:100%;height:150px;object-fit:cover;object-position:50% 25%;margin-bottom:12px}
 #wins section{display:grid;gap:14px}#wins section>p{margin:0;font-size:17px;line-height:2}#wins p b{background:var(--rc);color:#17102b;padding:2px 10px;margin-right:4px;white-space:nowrap}#wins .own{display:grid;grid-template-columns:repeat(3,minmax(0,190px));gap:18px}
-#wcards{display:flex;gap:9px;align-items:center;font-size:16px;line-height:1.4;font-weight:500;color:#e4dbf6}#wcards i{flex:none;width:44px;aspect-ratio:5/7;background:50% 0/cover;border:2px solid var(--rc);outline:2px solid var(--ink)}#wcards p{margin:0 0 0 5px}#wcards b{color:var(--sun);white-space:nowrap}
+#wcards{display:flex;gap:9px;align-items:center;font-size:16px;line-height:1.4;font-weight:500;color:#e4dbf6}#wcards i{flex:none;width:44px;aspect-ratio:5/7;background:50% 0/cover;border:2px solid var(--rc);outline:2px solid var(--ink)}#wcards p{margin:0 0 0 5px}#wcards b{color:var(--sun);white-space:nowrap}@media(max-width:380px){#wcards b{white-space:normal}}
 @media(max-width:600px){#wins .own{gap:12px 9px}#wins .own .cd .nm{font-size:13px;padding:7px}#wins .own .cd{grid-template-columns:minmax(0,1fr)}#wins .own .cd .rr{font-size:9.5px;padding:5px 9px 5px 5px}#wins .own .cd .rr i{letter-spacing:0;margin-right:3px}}
 @media(max-height:460px) and (orientation:landscape){#wcards{font-size:14px;line-height:1.3}#wcards i{width:32px}}
 #nwk{display:grid;grid-template-columns:150px 1fr;gap:18px;margin:0 0 22px;padding:0 0 22px;border-bottom:3px solid var(--ink)}#nwk img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:46% 20%;border:3px solid var(--ink)}#nwk h3{font:400 21px/1.15 var(--big);margin:0 0 8px}#news #nwkc{margin:8px 0 14px}#nwkc b{color:var(--red);white-space:nowrap}#nwk .go{font-size:18px}
@@ -214,12 +218,17 @@ h1,h2,.big{font-family:var(--big);font-weight:400;line-height:1.05}
 #weekly.shut :is(#wgo,#wform),#weekly.shut #winfo>div:has(#wskins){display:none}
 #nver{margin:0 0 22px;padding:0 0 24px;border-bottom:3px solid var(--ink)}#nver h3{font:400 21px/1.15 var(--big);margin:0 0 8px}#nver .go{display:inline-block;margin-top:14px;font-size:18px;text-decoration:none}#news #npdf{color:#fff}#news #npdf:hover{color:var(--ink)}
 .pad .only-key{display:none}
+#share{width:min(780px,100vw)}#shin{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px;align-items:start}#shframe{aspect-ratio:1;background:var(--ink);border:4px solid var(--ink)}#shpic{display:block;width:100%;height:100%;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}#shpic:not([src]){visibility:hidden}
+#shb{display:grid;gap:11px}#shb button{display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 16px;background:var(--c);color:#fff;font:400 18px/1 var(--big);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);transition:transform .1s}#shb button:active{transform:translate(3px,3px);box-shadow:none}#shb button:hover{filter:brightness(1.16)}#shb svg{width:24px;height:24px;flex:none}#share.wait :is(#shi,#shs){opacity:.5}#shb #shmsg{margin:4px 0 0;min-height:4.4em;font-size:16px;line-height:1.4}#shmsg a{color:var(--red)}
+#lform #lshare{align-self:center;padding:10px 24px;min-height:50px;font-size:19px}
+@media(orientation:portrait) and (max-width:640px){#shin{grid-template-columns:minmax(0,1fr);gap:16px}#shframe{width:min(100%,44vh);margin:auto}#shb{grid-template-columns:repeat(2,minmax(0,1fr))}#shb button{padding:10px;font-size:min(15px,3.8vw);gap:7px;min-width:0}#shb #shmsg{grid-column:1/-1;min-height:2.8em}}
+@media(orientation:landscape) and (max-height:460px){#share{width:min(700px,100vw);padding-top:14px}#share h2{margin-bottom:12px;font-size:26px}#shin{grid-template-columns:min(56vh,40vw) 1fr;gap:20px}#shb{grid-template-columns:1fr 1fr;gap:9px 12px}#shb button{min-height:44px;font-size:15px;padding:7px 11px;gap:8px}#shb svg{width:20px;height:20px}#shb #shmsg{grid-column:1/-1;font-size:14px;min-height:2.8em;margin:0}}
 body:not(.pc) :is(#sopen,#popts),body:not(.cloud) #uopen{display:none}@media(orientation:portrait){#uopen span{display:none}:is(.pc,.cloud) #title #legal{left:186px}.pc.cloud #title #legal{left:256px}}@media(orientation:landscape) and (max-height:460px){#uopen span{display:none}}@media(orientation:landscape) and (max-height:340px){:is(.pc,.cloud) #title #legal{right:calc(190px + var(--r))}.pc.cloud #title #legal{right:calc(250px + var(--r))}}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:16px}.opt h3{font:400 23px/1.2 var(--big)}
 #pon{display:flex;align-items:center;gap:10px;min-height:48px;font:400 19px/1 var(--big)}#pon i{position:relative;width:66px;height:36px;border-radius:20px;border:3px solid var(--ink);background:#cfc6e0;transition:background .15s}#pon i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--ink);transition:transform .15s}#pon[aria-checked=true] i{background:var(--jade)}#pon[aria-checked=true] i::after{transform:translateX(30px)}#pon span{min-width:2em;text-align:left}
 #sets #pst{margin:6px 0 16px;min-height:3.1em}#sets dl{display:grid;grid-template-columns:auto 1fr;gap:9px 24px;margin:0;padding-top:16px;border-top:3px solid var(--ink);align-items:center}#sets dd{margin:0;text-align:right}#sets kbd{display:inline-block;min-width:34px;font:400 16px/1 var(--big);background:var(--ink);color:#fff;padding:9px 10px;border-radius:17px;text-align:center}#sets.nopad dl{opacity:.45}
 #sets button:focus-visible{outline-color:var(--red)}
-.pad :is(button,a):focus{outline:4px solid var(--sun);outline-offset:3px;box-shadow:0 0 0 10px var(--ink)}.pad :is(#news,#sets,#acc) :is(button,a):focus{outline-color:var(--red);outline-offset:3px;box-shadow:none}.pad :is(#nopen,#sopen,#uopen):focus{outline:4px solid var(--red);outline-offset:-7px;box-shadow:none}
+.pad :is(button,a):focus{outline:4px solid var(--sun);outline-offset:3px;box-shadow:0 0 0 10px var(--ink)}.pad :is(#news,#sets,#acc,#share) :is(button,a):focus{outline-color:var(--red);outline-offset:3px;box-shadow:none}.pad :is(#nopen,#sopen,#uopen):focus{outline:4px solid var(--red);outline-offset:-7px;box-shadow:none}
 .pad #skills kbd,.pad .sk kbd{font-family:"Dela Gothic One","Zen Maru Gothic",system-ui,sans-serif}
 #nosnd{display:none;position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:var(--sun);color:var(--ink);border:3px solid var(--ink);padding:7px 18px;white-space:nowrap;pointer-events:none}.nosnd #nosnd{display:block}
 @media(max-height:460px) and (orientation:landscape){#sets dl{gap:5px 24px;padding-top:9px}#sets #pst{margin:2px 0 8px;min-height:1.5em}#sets kbd{padding:6px 9px;font-size:14px}#pon{min-height:44px}}
@@ -269,8 +278,16 @@ body:not(.pc) :is(#sopen,#popts),body:not(.cloud) #uopen{display:none}@media(ori
   <div class="opt"><h3 id="plab">Controller</h3><button id="pon" role="switch" aria-checked="true" aria-labelledby="plab"><i></i><span>On</span></button></div>
   <p id="pst" aria-live="polite"></p>
   <dl><dt>Jump and dodge</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> or left stick</dd><dt>Fire a beam</dt><dd data-p="f"></dd><dt>First skill</dt><dd data-p="0"></dd><dt>Second skill</dt><dd data-p="1"></dd><dt>Pause</dt><dd data-p="p"></dd></dl></dialog>
+<dialog id="share" aria-labelledby="shhead"><button id="shclose" aria-label="Close">✕</button><h2 id="shhead">Tell everyone</h2>
+  <div id="shin"><div id="shframe"><img id="shpic" alt=""></div><div id="shb">
+    <button id="shx_" style="--c:#0f1419"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.500 3h5.900l4.700 6.300L18.600 3h2.700l-7 8.100L22 21h-5.900l-5.100-6.800L5.100 21H2.400l7.400-8.600zM6.300 4.700l10.600 14.600h1.500L7.900 4.700z"/></svg>X</button>
+    <button id="shf" style="--c:#0866ff"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.600 22v-8.300h2.900l.5-3.500h-3.400V8c0-1 .4-1.800 1.900-1.800h1.700V3.200C16.800 3.100 15.900 3 15 3c-3 0-4.900 1.800-4.900 4.900v2.300H7v3.500h3.100V22z"/></svg>Facebook</button>
+    <button id="shi" style="--c:linear-gradient(45deg,#d9641a,#cf2a5c 50%,#8a35b5)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.200"><rect x="3" y="3" width="18" height="18" rx="5.500"/><circle cx="12" cy="12" r="4.300"/></g><circle cx="17.200" cy="6.800" r="1.400" fill="currentColor"/></svg>Instagram</button>
+    <button id="shs" style="--c:var(--jade)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.800" d="M12 3v12M6.500 10l5.500 5.500 5.500-5.500M4 20.500h16"/></svg>Save</button>
+    <button id="shm" style="--c:var(--ink)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="12" r="2.400"/><circle cx="12" cy="12" r="2.400"/><circle cx="19" cy="12" r="2.400"/></g></svg>More</button>
+    <p id="shmsg" role="status"></p></div></div></dialog>
 <dialog id="news" aria-labelledby="nhead"><button id="nclose" aria-label="Close">✕</button><h2 id="nhead">News</h2>
-  <article id="nver"><h3>Version 1.2.1 is here</h3><p>Less lag when I use a skill. Prettier skills, too. And Chainsaw me finally has her head on straight.</p><a class="go" id="npdf" href="Shall-Strike-1.2-changes.pdf" target="_blank" rel="noopener">Change log (PDF)</a></article>
+  <article id="nver"><h3>New: the Share button</h3><p>Beat a boss? Brag about it. I paint the picture, you post it on X, Facebook or Instagram.</p><a class="go" id="npdf" href="Shall-Strike-1.2-changes.pdf" target="_blank" rel="noopener">Change log (PDF)</a></article>
   <article id="nwk"><img src="art/weekly/cover.webp" alt="AdayASMR at his piano"><div><h3 id="nwkh">New: the Weekly Boss</h3><p id="nwkt"><b>AdayASMR</b> took my stage. His piano is haunted. One level: Maniac. Go be loud at him.</p><p id="nwkc"></p><button class="go" id="nwko">Weekly Boss</button></div></article>
   <p>Welcome to Shall Strike 1.2! I hope you enjoy the game. The game will be updated weekly as we go for more content, but feel free to try and collect all the cards first.</p>
   <p class="free">The game is always <b>FREE TO PLAY</b>, but you can always buy me a coffee on <a href="https://ko-fi.com/otakuai2345" target="_blank" rel="noopener">Ko-fi.com/otakuai2345</a></p></dialog>
@@ -289,7 +306,7 @@ body:not(.pc) :is(#sopen,#popts),body:not(.cloud) #uopen{display:none}@media(ori
 </section>
 <section id="talk" hidden data-w=""><div class="f" id="fl"></div><div class="f" id="fr"></div><div id="bub" aria-live="polite"><p id="who"></p><p id="say"></p></div><button id="skip">Skip</button></section>
 <section class="menu panel" id="paused" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Keep going</button><button class="go alt" id="popts">Settings</button><button class="go alt" id="quit">Title screen</button></div></section>
-<section class="menu panel" id="over" hidden><img src="art/sit.webp" alt="Shall sitting on a giant can, eyes closed, happy"><h2></h2><p id="msg"></p><p id="final"></p><div class="row"><button class="go" id="again"></button><button class="go alt" id="wback" hidden>Weekly Boss</button><button class="go alt" id="home">Title screen</button></div></section>
+<section class="menu panel" id="over" hidden><img src="art/sit.webp" alt="Shall sitting on a giant can, eyes closed, happy"><h2></h2><p id="msg"></p><p id="final"></p><div class="row"><button class="go" id="again"></button><button class="go alt" id="oshare">Share</button><button class="go alt" id="wback" hidden>Weekly Boss</button><button class="go alt" id="home">Title screen</button></div></section>
 <section class="menu panel" id="prize" hidden><h2 id="ptitle"></h2><div id="pcard"></div><p id="pline"></p><p id="pcount"></p><p id="psong" hidden>New song: <b></b></p><div class="row"><button class="go" id="pnext">Next</button></div></section>
 <section class="menu" id="album" hidden><header><div><h2>Achievements</h2><p id="acount" class="big"></p></div><button class="go alt" id="aback">Back</button></header>
   <div class="tabs" role="tablist"><button id="tcards" role="tab">Shall Collection</button><button id="tsongs" role="tab">Soundtrack</button><button id="twins" role="tab">Special Collection</button></div>
@@ -302,13 +319,13 @@ body:not(.pc) :is(#sopen,#popts),body:not(.cloud) #uopen{display:none}@media(ori
     <div id="wcards"></div>
     <div id="wrun" hidden></div>
     <div><p id="wskin"></p><div id="wskins" role="group" aria-label="Choose an outfit"></div></div>
-    <div class="row"><button class="go" id="wgo">Fight</button><button class="go alt" id="wintro">Watch intro again</button><button class="go alt" id="wbackt">Back</button></div>
+    <div class="row"><button class="go" id="wgo">Fight</button><button class="go alt" id="wshare" hidden>Share score</button><button class="go alt" id="wintro">Watch intro again</button><button class="go alt" id="wbackt">Back</button></div>
     <div id="wlad"><header><h3>Ladder</h3><form id="wform"><label>Your name<input id="wname" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Shall"></label></form></header><p id="wnote"></p><p id="wbest"></p><ol id="wlist"></ol></div>
   </div>
 </section>
 <section class="menu" id="ladder" hidden><header><div><h2>Ladder</h2><p id="lstage" class="big"></p></div><button class="go" id="lnext">Back</button></header>
   <div id="lstages" role="group" aria-label="Choose a stage"></div>
-  <form id="lform" hidden><div><p>Stage score</p><p id="lscore" class="big"></p><p id="lbonus"></p></div><label>Your name<input id="lname" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Shall"></label></form>
+  <form id="lform" hidden><div><p>Stage score</p><p id="lscore" class="big"></p><p id="lbonus"></p></div><button type="button" class="go alt" id="lshare">Share</button><label>Your name<input id="lname" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Shall"></label></form>
   <p id="lnote"></p><ol id="llist"></ol></section>
 <section class="menu" id="guide" hidden><header><h2>Shall’s Guide Book</h2><button class="go alt" id="gback">Back</button></header>
   <div id="gbook" aria-live="polite"><div class="gp"></div><div class="gp"></div></div>
@@ -322,6 +339,7 @@ body:not(.pc) :is(#sopen,#popts),body:not(.cloud) #uopen{display:none}@media(ori
 <script src="ladder.js"></script>
 <script src="scene.js"></script>
 <script src="ultra.js"></script>
+<script src="share.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
