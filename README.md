@@ -40,10 +40,16 @@ npx wrangler deploy
 
 Scores come from the players' own browsers, so they can be faked. To remove one, open the database in the Cloudflare dashboard and run `DELETE FROM scores WHERE stage = 0 AND name = '...'` (stage 1 is 0).
 
+## The vending machine
+
+`wallet.js` holds the rules: prices, chances, posters and when they open. The Cloudflare worker and the page both use it. `helpers.js` describes the friends, `gacha.js` draws the can, and tabs and friends of every player are kept in the `wallets` table.
+
+`admin.html` looks up players and sends tabs or gift boxes. It works only for accounts whose number is in the `admins` table, and that table is filled by hand in the Cloudflare dashboard.
+
 ## Credits
 
 Images sponsored by Spadaken. Shäll cards by OtakuAI Studio.
 
 ## Art and effects
 
-Character sheets are described in `art/meta.js` (width, height, frames, foot x, foot y, columns and, if the sheet is sharper than usual, its scale). The small `art/bl_*.webp` files hold the closed eyes for blinking. Moving effects are films of a few frames named `art/y_*.webp`; `FILM` in `game.js` lists their frames and columns and `reel()` draws them. The changes of each version are in `Shall-Strike-1.2-changes.pdf`, linked from the News tab.
+Character sheets are described in `art/meta.js` (width, height, frames, foot x, foot y, columns and, if the sheet is sharper than usual, its scale). The small `art/bl_*.webp` files hold the closed eyes for blinking. Moving effects are films of a few frames named `art/y_*.webp`; `FILM` in `game.js` lists their frames and columns and `reel()` draws them. The changes of each version are in `Shall-Strike-1.3-changes.pdf`, linked from the News tab.
