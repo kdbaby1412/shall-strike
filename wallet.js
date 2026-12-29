@@ -6,6 +6,7 @@ export const OPEN = Date.parse('2026-12-29T18:42:00Z'), LONG = 14 * 864e5; // OP
 // The friend of a weekly boss has 4 stars and comes only from a poster of their own, for two weeks. Never from the other posters
 export const LIMIT = [{ boss: 'aday', from: 0, end: OPEN + LONG, ids: ['aday', 'main', 'math', 'aur', 'kaleb', 'prin', 'bat', 'wolf', 'skel'] }], WEEKLY = LIMIT.map(l => l.boss);
 export const WELCOME = { id: 'remi', note: 'A parcel for everybody who plays. One minute late. Sign here.' }; // the present in a box for every player, once, guests too. She is never in the machine
+export const FIVE = 5, TICKET = { id: 'ticket', note: 'For being here at the launch. Five cans at once. Don’t spill.' }; // the launch ticket, in a box for every player, once
 export const EVERY = Object.keys(STAR).filter(i => !WEEKLY.includes(i) && i !== WELCOME.id), UP = .8; // the general poster holds everybody else. On the other posters 80 of 100 cans go to their own friends
 export const limitAt = t => LIMIT.find(l => t >= l.from && t < l.end);
 export const POOLS = [['dra', 'main', 'math', 'aur', 'kaleb', 'nyx', 'pump', 'ghost', 'book']]; // one pool stays 14 days; the last one stays until there is a new one
@@ -15,12 +16,15 @@ export const poolEnd = t => { const e = OPEN + LONG * (poolAt(t) + 1); return t 
 const num = (v, hi) => Number.isInteger(v) && v >= 0 && v <= hi;
 const pay = (w, n, now) => { if (w.got?.d !== day(now)) w.got = { d: day(now), n: 0 }; const k = Math.max(0, Math.min(n, CAP - w.got.n)); w.got.n += k; w.tabs += k; return k };
 export const fresh = rnd => ({ tabs: 0, own: [START[Math.floor(rnd() * START.length)]], n: 0, day: '', wins: [], last: 0, scrap: {}, acc: 0, cans: 0 });
-export const view = (w, now) => ({ tabs: w.tabs, own: w.own, sure: SURE - w.n, free: w.day !== day(now), pool: poolAt(now), end: poolEnd(now), limit: limitAt(now)?.end || 0, boss: limitAt(now)?.boss || '' });
-export function draw(w, now, rnd, kind = 0) { // kind: 0 the poster of these two weeks, 1 everybody, 2 the weekly boss
-  const lim = limitAt(now); if (kind === 2 && !lim) return { error: 'left' };
-  const free = w.day !== day(now); if (!free && w.tabs < COST) return { error: 'tabs' }; if (free) w.day = day(now); else w.tabs -= COST;
+export const view = (w, now) => ({ tabs: w.tabs, tix: w.tix || 0, own: w.own, sure: SURE - w.n, free: w.day !== day(now), pool: poolAt(now), end: poolEnd(now), limit: limitAt(now)?.end || 0, boss: limitAt(now)?.boss || '' });
+const can = (w, now, rnd, kind, lim) => { // one can falls out
   w.n++; w.cans++; let u = rnd() * 100, s = 1; for (; s < 4 && (u -= RATE[s]) >= 0; s++); if (w.n >= SURE && s < 3) s = 3; if (s > 2) w.n = 0;
   const P = kind === 1 ? EVERY : kind === 2 ? lim.ids : POOLS[poolAt(now)], near = P.filter(i => STAR[i] === s), far = EVERY.filter(i => STAR[i] === s && !P.includes(i)), of = !near.length || far.length && rnd() >= UP ? far : near, id = of[Math.floor(rnd() * of.length)], isNew = !w.own.includes(id), back = isNew ? 0 : BACK[s]; if (isNew) w.own.push(id); w.tabs += back; return { id, isNew, back };
+};
+export function draw(w, now, rnd, kind = 0, five = '') { // kind: 0 the poster of these two weeks, 1 everybody, 2 the weekly boss. five: '' one can, 'tabs' or 'ticket' five at once. The free can of the day is only for one
+  const lim = limitAt(now); if (kind === 2 && !lim) return { error: 'left' };
+  if (five) { if (five === 'ticket') { if (!(w.tix > 0)) return { error: 'ticket' }; w.tix-- } else { if (w.tabs < COST * FIVE) return { error: 'tabs' }; w.tabs -= COST * FIVE } return { list: Array.from({ length: FIVE }, () => can(w, now, rnd, kind, lim)) } }
+  const free = w.day !== day(now); if (!free && w.tabs < COST) return { error: 'tabs' }; if (free) w.day = day(now); else w.tabs -= COST; return can(w, now, rnd, kind, lim);
 }
 export function win(w, id, lvl, now) { // each win pays once, however often it is sent
   if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id) || !num(lvl, 4)) return { error: 'fields' }; if (w.wins.includes(id)) return { paid: 0 }; if (now - w.last < 20000) return { error: 'soon' };
@@ -33,5 +37,5 @@ export function scrap(w, list, now) { // list: [card, kind, how many of it were 
 }
 export function hello(w) { if (w.acc) return 0; w.acc = 1; w.tabs += HELLO; return HELLO } // once per account
 export function meet(w, g) { // a guest's machine goes into the account
-  if ((w.met || 0) >= 5) return; w.met = (w.met || 0) + 1; w.tabs += g.tabs; w.own = [...new Set([...w.own, ...g.own])]; w.n = Math.max(w.n, g.n); w.cans += g.cans; if (g.gift) w.gift = 1; if (g.day > w.day) w.day = g.day; for (const c in g.scrap) w.scrap[c] = Math.max(Object.hasOwn(w.scrap, c) ? w.scrap[c] : 0, g.scrap[c]); w.wins = [...new Set([...w.wins, ...g.wins])].slice(-30);
+  if ((w.met || 0) >= 5) return; w.met = (w.met || 0) + 1; w.tabs += g.tabs; w.own = [...new Set([...w.own, ...g.own])]; w.n = Math.max(w.n, g.n); w.cans += g.cans; w.tix = (w.tix || 0) + Math.max(0, (g.tix || 0) - (g.gift > 1 && w.gift > 1 ? 1 : 0)); w.gift = Math.max(w.gift || 0, g.gift || 0); if (g.day > w.day) w.day = g.day; for (const c in g.scrap) w.scrap[c] = Math.max(Object.hasOwn(w.scrap, c) ? w.scrap[c] : 0, g.scrap[c]); w.wins = [...new Set([...w.wins, ...g.wins])].slice(-30);
 }

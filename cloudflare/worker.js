@@ -175,7 +175,7 @@ async function change(db, pid, f, only = '', args = [], more = null) {
 async function moveWallet(db, from, to) { // a guest logs in: tabs, friends and unopened boxes come along
   const g = await db.prepare('DELETE FROM wallets WHERE pid = ?1 RETURNING data').bind(from).first(); if (g) await change(db, to, w => W.meet(w, JSON.parse(g.data)));
   await db.prepare('UPDATE gifts SET pid = ?2 WHERE pid = ?1').bind(from, to).run();
-  await db.prepare("DELETE FROM gifts WHERE pid = ?1 AND who = 0 AND seen IS NULL AND (EXISTS (SELECT 1 FROM wallets, json_each(wallets.data, '$.own') WHERE wallets.pid = ?1 AND json_each.value = ?2) OR id > (SELECT MIN(id) FROM gifts WHERE pid = ?1 AND who = 0))").bind(to, W.WELCOME.id).run(); // only one Remi for one player
+  await db.prepare("DELETE FROM gifts WHERE pid = ?1 AND who = 0 AND seen IS NULL AND (friend = ?2 AND EXISTS (SELECT 1 FROM wallets, json_each(wallets.data, '$.own') WHERE wallets.pid = ?1 AND json_each.value = ?2) OR EXISTS (SELECT 1 FROM gifts b WHERE b.pid = ?1 AND b.who = 0 AND b.friend = gifts.friend AND (b.id < gifts.id OR b.id > gifts.id AND b.seen IS NOT NULL)))").bind(to, W.WELCOME.id).run(); // only one Remi and one launch ticket for one player
 }
 const body = async (req, max) => { const t = await req.text(); if (t.length > max) return null; try { const b = JSON.parse(t); return isSave(b) ? b : null } catch { return null } };
 
@@ -185,10 +185,10 @@ async function wallet(req, url, env) {
   const now = Date.now(), done = async (r, status = 200) => { const boxes = (await db.prepare('SELECT id, tabs, friend, note FROM gifts WHERE pid = ?1 AND box = 1 AND seen IS NULL ORDER BY id LIMIT 9').bind(b.pid).all()).results; return priv({ ...(r.error ? { error: r.error } : r.out || {}), ...W.view(r.w, now), code: r.code, boxes }, status) };
   if (b.op === 'open') { // looks inside; an account finds its welcome tabs the first time
     const row = await purse(db, b.pid, b.pet), w = JSON.parse(row.data), acc = !w.acc && !!await db.prepare('SELECT 1 AS x FROM accounts WHERE pid = ?1').bind(b.pid).first();
-    if (!w.gift) await db.prepare("INSERT INTO gifts (nonce, pid, box, tabs, friend, note, who, at) VALUES (?1, ?2, 1, 0, ?3, ?4, 0, ?5) ON CONFLICT (nonce) DO NOTHING").bind('welcome ' + b.pid, b.pid, W.WELCOME.id, W.WELCOME.note, now).run(); // Remi for everybody, once. First the box, then the mark: if it stops in between, nothing is lost or doubled
-    if (!w.gift || acc) return done(await change(db, b.pid, w => { w.gift = 1; return { hello: acc ? W.hello(w) : 0 } })); return done({ w, code: row.code });
+    if (!(w.gift >= 2)) { const box = (n, x) => db.prepare("INSERT INTO gifts (nonce, pid, box, tabs, friend, note, who, at) VALUES (?1, ?2, 1, 0, ?3, ?4, 0, ?5) ON CONFLICT (nonce) DO NOTHING").bind(n + ' ' + b.pid, b.pid, x.id, x.note, now); await db.batch([...(w.gift ? [] : [box('welcome', W.WELCOME)]), box('ticket', W.TICKET)]) } // Remi and a launch ticket for everybody, once. First the boxes, then the mark: if it stops in between, nothing is lost or doubled
+    if (!(w.gift >= 2) || acc) return done(await change(db, b.pid, w => { w.gift = 2; return { hello: acc ? W.hello(w) : 0 } })); return done({ w, code: row.code });
   }
-  if (b.op === 'draw') return done(await change(db, b.pid, w => W.draw(w, now, rnd, [1, 2].includes(b.all) ? b.all : 0)));
+  if (b.op === 'draw') return done(await change(db, b.pid, w => W.draw(w, now, rnd, [1, 2].includes(b.all) ? b.all : 0, ['tabs', 'ticket'].includes(b.five) ? b.five : '')));
   if (b.op === 'win') return done(await change(db, b.pid, w => W.win(w, b.id, b.lvl, now)));
   if (b.op === 'scrap') return done(await change(db, b.pid, w => W.scrap(w, b.list, now)));
   if (b.op === 'box') { // opens one gift box: the box is marked and its content paid in one step, so it can never pay twice
@@ -197,7 +197,7 @@ async function wallet(req, url, env) {
   }
   return priv({ error: 'op' }, 400);
 }
-function give(w, g) { let tabs = g.tabs, isNew = false; if (g.friend) { isNew = !w.own.includes(g.friend); if (isNew) w.own.push(g.friend); else if (g.who !== 0) tabs += W.BACK[W.STAR[g.friend]] || 0 } w.tabs += tabs; return { tabs1: tabs, friend: g.friend, isNew } }
+function give(w, g) { let tabs = g.tabs, isNew = false; if (g.friend === W.TICKET.id) { w.tix = (w.tix || 0) + 1; isNew = true } else if (g.friend) { isNew = !w.own.includes(g.friend); if (isNew) w.own.push(g.friend); else if (g.who !== 0) tabs += W.BACK[W.STAR[g.friend]] || 0 } w.tabs += tabs; return { tabs1: tabs, friend: g.friend, isNew } }
 
 // ---------- for the owner of the game ----------
 async function admin(p, req, url, env) {
@@ -219,7 +219,7 @@ async function admin(p, req, url, env) {
   if (p === '/api/admin/log' && req.method === 'GET') return priv({ rows: (await db.prepare('SELECT g.id, g.box, g.tabs, g.friend, g.note, g.at, g.seen, w.code, a.name AS player FROM gifts g LEFT JOIN wallets w ON w.pid = g.pid LEFT JOIN accounts a ON a.pid = g.pid WHERE g.who > 0 ORDER BY g.id DESC LIMIT 40').all()).results });
   if (req.method !== 'POST') return priv({ error: 'not found' }, 404); const b = await body(req, 2000); if (!b) return priv({ error: 'fields' }, 400);
   if (p === '/api/admin/give') {
-    const note = String(b.note ?? '').normalize('NFKC').replace(/[\p{C}\u200b-\u200f\u202a-\u202e\u2066-\u2069]/gu, ' ').trim(), friend = b.friend || ''; if (!/^[0-9A-F]{8}$/.test(b.code) || !HEX32.test(b.nonce) || !whole(b.tabs, 0, 5000) || !whole(b.box, 0, 1) || [...note].length > 120 || friend && !Object.hasOwn(W.STAR, friend) || !b.tabs && !friend) return priv({ error: 'fields' }, 400);
+    const note = String(b.note ?? '').normalize('NFKC').replace(/[\p{C}\u200b-\u200f\u202a-\u202e\u2066-\u2069]/gu, ' ').trim(), friend = b.friend || ''; if (!/^[0-9A-F]{8}$/.test(b.code) || !HEX32.test(b.nonce) || !whole(b.tabs, 0, 5000) || !whole(b.box, 0, 1) || [...note].length > 120 || friend && friend !== W.TICKET.id && !Object.hasOwn(W.STAR, friend) || !b.tabs && !friend) return priv({ error: 'fields' }, 400);
     const w = await db.prepare('SELECT pid FROM wallets WHERE code = ?1').bind(b.code).first(); if (!w) return priv({ error: 'nobody' }, 404);
     const row = () => db.prepare("INSERT INTO gifts (nonce, pid, box, tabs, friend, note, who, at) VALUES (?1, ?2, 1, ?3, ?4, ?5, ?6, ?7) ON CONFLICT (nonce) DO NOTHING").bind(b.nonce, w.pid, b.tabs, friend, note, me.uid, now);
     if (b.box) { await row().run(); return priv({ ok: 1 }) }
