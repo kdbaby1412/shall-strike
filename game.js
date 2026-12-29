@@ -521,7 +521,7 @@ async function begin(s, fresh, atBoss) {
   mode = 'load'; $('load').hidden = false; show(); const bar = $('load').querySelector('i'); bar.style.width = '0';
   const all = [...COMMON, ...skinPics(skin), ...stagePics(s)]; let n = 0;
   try { await Promise.all(all.map(f => load(f).then(() => { bar.style.width = ++n / all.length * 100 + '%' }))) } catch { $('load').querySelector('p').textContent = 'Some pictures did not load. Check your connection.'; $('retry').hidden = false; $('retry').onclick = () => { $('retry').hidden = true; $('load').querySelector('p').textContent = 'Loading'; begin(s, fresh, atBoss) }; return }
-  await ready(all, s); $('load').hidden = true;
+  intact(); await ready(all, s); $('load').hidden = true;
   { const K = SKINS[skin], tx = K.q[1] + K.e[1] + (s === WK ? [...SKILL, ...MOVES.piano, ...FORM2.piano, FORM.piano].filter(Array.isArray).map(m => m[1]).join('') + '第二幕今週の強敵' : [...MOVES[SG(s).boss], ...FORM2[SG(s).boss]].filter(Array.isArray).map(m => m[1]).join('') + FORM[SG(s).boss][1] + ULT[SG(s).boss][1]) + '第二形態奥義撃破'; document.fonts?.load?.('40px "Dela Gothic One"', tx).catch(() => {}) } // the lettering of this stage, so no sign shows up in a plain font
   stage = s; wk = { mid: atBoss && atBoss !== 'mid' ? 1 : 0 }; phase = 'run'; st = 0; rushed = 0; next = 1.6; heliT = 9; reset(); cds[0] = cds[1] = 0; ch[0] = ch[1] = 1; dropIn = 4;
   base = score; fightT = top3 = 0; if (fresh) { score = base = 0; P.gun = 1 + min(2, s >> 1); kills = 0 } P.hp = 5; P.inv = 1.5; resize(); build(); if (s < 9) stagePics(s + 1).forEach(f => /^b_|^face/.test(f) && load(f).catch(() => {}));
@@ -1049,6 +1049,12 @@ function hero() {
 let still = null, stillFor = null, slice = null, sliceFor = null;
 const copyOf = c => { c ||= document.createElement('canvas'); if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height } const x = c.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(cv, 0, 0); return c };
 const paste = c => { g.drawImage(c, 0, 0, cv.width / S, cv.height / S) };
+// The browser can restart its graphics in the middle of a fight. Every picture prepared on a canvas is empty after that (Shall, the bosses, the platforms, the glow), so they are all thrown away here and made again when they are next drawn.
+let gone = 0; const guard = document.createElement('canvas'), probe = document.createElement('canvas'), pg = probe.getContext('2d', { willReadFrequently: true }); guard.width = guard.height = 256; probe.width = probe.height = 1;
+const fillGuard = () => { const x = guard.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256) }; fillGuard();
+function remake() { gone = 0; lits.clear(); litT = -1; tints.clear(); for (const o of [glows, inkC]) for (const k in o) delete o[k]; deckS = signPic = rayC = washC = vg = null; rayK = washK = vk = ''; ciSil = {}; still = slice = stillFor = sliceFor = null; fillGuard(); if (['pause', 'over'].includes(mode)) draw() }
+const intact = () => { pg.clearRect(0, 0, 1, 1); pg.drawImage(guard, 0, 0, 1, 1); if (pg.getImageData(0, 0, 1, 1).data[3] < 128) remake() }; // a white square that has gone empty means the others are empty too
+cv.addEventListener('contextlost', () => { gone = performance.now() }); cv.addEventListener('contextrestored', remake); document.addEventListener('visibilitychange', () => { if (!document.hidden) intact() }); if (!('oncontextlost' in HTMLElement.prototype)) setInterval(() => { if (!document.hidden && ['play', 'talk', 'pause'].includes(mode)) intact() }, 3000); // older browsers do not say when it happens
 function draw() {
   tw = floor(T * 12);
   if (cut && stillFor === cut && still.width === cv.width && still.height === cv.height) { g.setTransform(S, 0, 0, S, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; paste(still); g.textAlign = 'center'; g.textBaseline = 'middle'; return cutIn() }
@@ -1777,7 +1783,7 @@ setInterval(() => document.body.classList.toggle('nosnd', padLive && !Snd.muted 
 
 // ---------- start ----------
 let prev = 0;
-function frame(t) { const ms = t - prev || 0, all = min(.068, ms / 1000), n = all > .034 ? 2 : 1, dt = all / n; prev = t; keepUp(ms, t); pads(t, all); if (mode === 'play') { for (let i = 0; i < n && mode === 'play'; i++) step(dt); draw(); hud() } else if (mode === 'talk' || mode === 'prize') { T += dt; if (boss) boss.f += dt * 10; talkStep(dt); ULTRA.solid || draw() } ULTRA.tick(t); requestAnimationFrame(frame) }
+function frame(t) { const ms = t - prev || 0, all = min(.068, ms / 1000), n = all > .034 ? 2 : 1, dt = all / n; prev = t; if (gone && t - gone < 3000) return requestAnimationFrame(frame); /* no picture right now, so the fight waits */ keepUp(ms, t); pads(t, all); if (mode === 'play') { for (let i = 0; i < n && mode === 'play'; i++) step(dt); draw(); hud() } else if (mode === 'talk' || mode === 'prize') { T += dt; if (boss) boss.f += dt * 10; talkStep(dt); ULTRA.solid || draw() } ULTRA.tick(t); requestAnimationFrame(frame) }
 (async () => {
   setTouch(matchMedia('(pointer:coarse)').matches); Snd.mute(Snd.muted); resize(); const bar = $('load').querySelector('i'); bar.style.width = '30%';
   await Promise.race([Promise.allSettled([load('full.webp'), document.fonts.load('40px "Dela Gothic One"', 'Shall蝶' + KANA), document.fonts.load('700 16px "Zen Maru Gothic"', 'Shall')]), new Promise(r => setTimeout(r, 4000))]);
