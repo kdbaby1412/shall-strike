@@ -39,6 +39,8 @@ window.HELPERS.push(
   { id: 'yuna', who: 'yuna', s: 4, n: 'Han Yuna', sk: 'Nine Lives Remix', jp: '九つの命リミックス', c: '255,120,240', d: 'The giant cat slaps everything. And I can’t lose my last heart for 10 seconds.', call: 'Drop it. The bass, not me.', got: 'She wants her headphones. I can’t hear her. Headphones.' },
 );
 // the pools after this one, two weeks each. free: places still open for somebody new
+// the present for everybody, once (WELCOME in wallet.js). Never in the machine
+window.HELPERS.push({ id: 'remi', who: 'remi', s: 3, n: 'Remi Hayate', sk: 'Express Delivery', jp: '一分遅れの速達', c: '255,190,90', d: 'One heart, and a bubble that stops one hit.', call: 'You’re late. One minute. Again.', got: 'She delivered herself. I can’t return her. I asked.' });
 // a weekly boss as a friend: 4 stars, only on this poster, only for two weeks (LIMIT in wallet.js), never on the others
 window.LIMITED = { aday: { n: 'Shall We Dance?', say: 'Two weeks. Then he’s gone, and so is the music.', ids: ['aday', 'main', 'math', 'aur', 'kaleb', 'prin', 'bat', 'wolf', 'skel'] } };
 // the poster that never changes: everybody who can help already, but no weekly boss

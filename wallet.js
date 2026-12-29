@@ -1,11 +1,12 @@
 // The rules of Shall's vending machine. The server uses this file; a copy of the game without a server plays by the same rules on the device.
 export const COST = 50, SURE = 50, HELLO = 150, CAP = 3000; // tabs for one can, three stars or better within so many cans, tabs for making an account, most tabs from wins and spare cards in one day
 export const RATE = [0, 63, 30, 5, 2], BACK = [0, 15, 20, 35, 65], WIN = [15, 20, 30, 45, 65], SPARE = { normal: 10, rare: 15, legendary: 45, ultra: 105 }; // chances by stars, tabs for the same friend again, for a win (Easy, Normal, Hard, Maniac, weekly boss), for a spare card
-export const STAR = { pump: 1, ghost: 1, book: 1, gold: 4, math: 3, evilos: 4, aur: 3, kaleb: 2, main: 3, dra: 4, bat: 1, wolf: 1, skel: 1, nyx: 2, prin: 2, dok: 4, aday: 4 }, START = ['pump', 'ghost', 'book'];
+export const STAR = { pump: 1, ghost: 1, book: 1, gold: 4, math: 3, evilos: 4, aur: 3, kaleb: 2, main: 3, dra: 4, bat: 1, wolf: 1, skel: 1, nyx: 2, prin: 2, dok: 4, aday: 4, remi: 3 }, START = ['pump', 'ghost', 'book'];
 export const OPEN = Date.parse('2026-12-29T18:42:00Z'), LONG = 14 * 864e5; // OPEN: the day the machine goes live. LONG: how long a poster stays
 // The friend of a weekly boss has 4 stars and comes only from a poster of their own, for two weeks. Never from the other posters
 export const LIMIT = [{ boss: 'aday', from: 0, end: OPEN + LONG, ids: ['aday', 'main', 'math', 'aur', 'kaleb', 'prin', 'bat', 'wolf', 'skel'] }], WEEKLY = LIMIT.map(l => l.boss);
-export const EVERY = Object.keys(STAR).filter(i => !WEEKLY.includes(i)), UP = .8; // the general poster holds everybody else. On the other posters 80 of 100 cans go to their own friends
+export const WELCOME = { id: 'remi', note: 'A parcel for everybody who plays. One minute late. Sign here.' }; // the present in a box for every player, once, guests too. She is never in the machine
+export const EVERY = Object.keys(STAR).filter(i => !WEEKLY.includes(i) && i !== WELCOME.id), UP = .8; // the general poster holds everybody else. On the other posters 80 of 100 cans go to their own friends
 export const limitAt = t => LIMIT.find(l => t >= l.from && t < l.end);
 export const POOLS = [['dra', 'main', 'math', 'aur', 'kaleb', 'nyx', 'pump', 'ghost', 'book']]; // one pool stays 14 days; the last one stays until there is a new one
 export const day = t => new Date(t).toISOString().slice(0, 10);
@@ -32,5 +33,5 @@ export function scrap(w, list, now) { // list: [card, kind, how many of it were 
 }
 export function hello(w) { if (w.acc) return 0; w.acc = 1; w.tabs += HELLO; return HELLO } // once per account
 export function meet(w, g) { // a guest's machine goes into the account
-  if ((w.met || 0) >= 5) return; w.met = (w.met || 0) + 1; w.tabs += g.tabs; w.own = [...new Set([...w.own, ...g.own])]; w.n = Math.max(w.n, g.n); w.cans += g.cans; if (g.day > w.day) w.day = g.day; for (const c in g.scrap) w.scrap[c] = Math.max(Object.hasOwn(w.scrap, c) ? w.scrap[c] : 0, g.scrap[c]); w.wins = [...new Set([...w.wins, ...g.wins])].slice(-30);
+  if ((w.met || 0) >= 5) return; w.met = (w.met || 0) + 1; w.tabs += g.tabs; w.own = [...new Set([...w.own, ...g.own])]; w.n = Math.max(w.n, g.n); w.cans += g.cans; if (g.gift) w.gift = 1; if (g.day > w.day) w.day = g.day; for (const c in g.scrap) w.scrap[c] = Math.max(Object.hasOwn(w.scrap, c) ? w.scrap[c] : 0, g.scrap[c]); w.wins = [...new Set([...w.wins, ...g.wins])].slice(-30);
 }
