@@ -1463,7 +1463,7 @@ function movement(e, n) {
   kick(11); Snd.play('bigboom', .7, .8); imp = { t: .09, x: e.x, y: e.y - 44, c: GO }; burst(e.x, e.y - 45, 36, GO, 230); show1('measure', { x: e.x, y: lanes[1] - 40 }, .8); const l = rl(); drop(W * .7, lanes[l] - 26, l, n === 2 || P.hp < 3 ? 'dheart' : P.hp < 5 ? 'heart' : 'charge');
 }
 function midWon(e) { // the piano is quiet: act two
-  e.gone = 1; boss = null; wk.mid = 1; phase = 'run'; next = 1.7; heliT = 7; $('boss').hidden = true; hudKey = ''; Snd.music(WEEK.song); card('第二幕', 'Act Two'); drop(W * .72, lanes[P.lane] - 24, P.lane, 'dheart'); drop(W * .9, lanes[1] - 24, 1, 'charge');
+  e.gone = 1; boss = null; wk.mid = 1; phase = 'run'; st = 30; /* act two always has its full length, however long the piano took */ next = 1.7; heliT = 7; $('boss').hidden = true; hudKey = ''; Snd.music(WEEK.song); card('第二幕', 'Act Two'); drop(W * .72, lanes[P.lane] - 24, P.lane, 'dheart'); drop(W * .9, lanes[1] - 24, 1, 'charge');
 }
 
 // ---------- his notes, needles, records and spheres, drawn ----------
