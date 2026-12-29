@@ -412,6 +412,7 @@ dialog#soon{width:min(1080px,100vw)}#soon>p{margin:0 0 6px}#soonl h3{font:400 22
 /* Remi comes out of her box on her scooter */
 #gift.ride::before{content:'';display:block;width:100%;height:min(230px,30vh);background:url(art/x_a_scoot.webp) 50% 50%/contain no-repeat;animation:ride .7s cubic-bezier(.2,1.3,.4,1)}#gift.ride>img,#gift.ride #gin img{display:none}@keyframes ride{from{transform:translateX(-130%) rotate(-14deg)}}@media(prefers-reduced-motion:reduce){#gift.ride::before{animation:none}}
 #nvid{display:block;width:100%;aspect-ratio:16/9;background:var(--ink);border:3px solid var(--ink);margin:0 0 14px}#nver ul{margin:0;padding:0 0 0 1.1em}#nver li{margin:0 0 5px}#nver li::marker{color:var(--red)}
+#tmute{position:absolute;z-index:3;top:calc(14px + var(--t));right:calc(14px + var(--r));display:flex;align-items:center;gap:8px;min-width:46px;min-height:46px;padding:8px 11px;background:#17102b;color:#fff;border:3px solid #fff;font:700 16px/1 'Zen Maru Gothic',sans-serif;cursor:pointer}#tmute span{display:none}#tmute.off{background:var(--sun);color:var(--ink);border-color:var(--ink)}#tmute.off span{display:inline}#tmute svg{width:22px;height:22px;flex:none;fill:currentColor}#tmute:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -431,7 +432,7 @@ dialog#soon{width:min(1080px,100vw)}#soon>p{margin:0 0 6px}#soonl h3{font:400 22
 </div>
 <div id="card" hidden><div><p></p><span class="big"></span></div></div>
 <section class="menu" id="title" hidden>
-  <div class="dots"></div><img src="art/full.webp" alt="Shall, smiling, with a cold drink">
+  <div class="dots"></div><button id="tmute" aria-label="Sound is on. Turn it off"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM16 8h2v8h-2zM20 5h2v14h-2z"/></svg><span>Sound is off</span></button><img src="art/full.webp" alt="Shall, smiling, with a cold drink">
   <div class="txt"><p class="jp">シャル・ストライク</p><h1><span>Shall</span><span>Strike</span></h1>
   <p class="lead">It has been midnight for eleven hours. Her drink is late. Someone is going to pay.</p>
   <div class="row"><button class="go" id="start">Story Mode</button><button class="go wk" id="wopen">Weekly Boss</button><button class="go can" id="mopen">Machine<em id="mbadge" hidden>!</em></button><i></i><button class="go alt" id="gopen">Guide</button><button class="go alt" id="ranks">Ladder</button><button class="go alt" id="cards">Achievements</button></div><p id="best"></p></div>
