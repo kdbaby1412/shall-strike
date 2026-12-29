@@ -421,9 +421,9 @@ function which() { const o = [['charge', 4], ['power', P.gun < 5 ? 3 : 0], ['hea
 const drop = (x, y, l, k = which(), chute = 0) => items.push({ x, y, l, k, t: 0, chute });
 function take(i) {
   let k = i.k; if (k === 'clover') { k = pick(['heart', 'power', 'charge', 'shield', 'fury', 'trick']); if (k === 'trick') { say(PX + 30, P.y - 78, 'Prank!', '#ff7a9c', 20); Snd.play('hurt', .4, 1.4); for (const l of but(P.lane)) warn(stage === WK ? 'vinyl' : 'broom', l, l * .2); return } say(PX + 30, P.y - 94, 'Lucky', '#8dffb0', 15) }
-  if (k === 'heart') P.hp = min(5, P.hp + 1); if (k === 'dheart') { P.hp = min(5, P.hp + 2); burst(PX, P.y - 40, 26, GO, 170) } if (k === 'power') P.gun = min(5, P.gun + 1); if (k === 'shield') P.shield = 1; if (k === 'fury') B.fury = 7;
+  const full = P.gun > 4; if (k === 'heart') P.hp = min(5, P.hp + 1); if (k === 'dheart') { P.hp = min(5, P.hp + 2); burst(PX, P.y - 40, 26, GO, 170) } if (k === 'power') P.gun = min(5, P.gun + 1); if (k === 'shield') P.shield = 1; if (k === 'fury') B.fury = 7;
   if (k === 'charge') { for (const s of [0, 1]) if (ch[s] < 3) { ch[s]++; if (ch[s] > 0) cds[s] = 0 } }
-  say(PX + 30, P.y - 76, ITEM[k][1], '#fff', 15); Snd.play(k === 'heart' || k === 'dheart' ? 'heart' : 'power', .6); add(200); burst(PX, P.y - 26, 16, ITEM[k][0], 120);
+  say(PX + 30, P.y - 76, k === 'power' ? full ? 'Full power' : STEP[P.gun] : ITEM[k][1], '#fff', 15); Snd.play(k === 'heart' || k === 'dheart' ? 'heart' : 'power', .6); add(200); burst(PX, P.y - 26, 16, ITEM[k][0], 120);
 }
 // the helicopter flies over and drops crates by parachute; one of them may be a bomb
 function heliCall() { helis.push({ x: W + 70, y: max(24, lanes[0] - 66), t: 0, n: 3, bad: Math.random() < .2 + .25 * hard() ? rl() : -1 }); say(W * .6, max(40, lanes[0] - 40), 'Supply drop', '#fff', 16); Snd.play('jump', .3, .6) }
@@ -505,12 +505,14 @@ function meStep(dt) {
   if (phase === 'clear') { clicks = 0; return }
   if ((clicks > 0 || held) && P.bc <= 0) { clicks = max(0, clicks - 1); shot() }
   if (P.cool <= 0 && !B.beam && !B.breath) {
-    P.cool = (P.gun > 3 ? .13 : .16) * (B.can > 0 ? .5 : 1); const x = tipX() + 8, y = P.y - GY, oy = tipY() - y, b = (o, v = 0) => bul.push({ x, y: y + o, oy, vx: 540, vy: v, t: 0, d: 1 });
-    if (P.gun === 1) b(0); else if (P.gun === 2) { b(-4); b(4) } else { b(0); b(-2, -95); b(2, 95); if (P.gun > 4) { b(-3, -200); b(3, 200) } }
+    P.cool = (P.gun > 3 ? .13 : .16) * (B.can > 0 ? .5 : 1); const x = tipX() + 8, y = P.y - GY, oy = tipY() - y;
+    for (const [o, v, d, big] of VOLLEY[P.gun]) bul.push({ x, y: y + o, oy, vx: 540, vy: v, t: 0, d, big });
     Snd.play('shoot', .07, 1.35);
   }
 }
 const roar = () => B.breath > 0 && SKINS[skin].id === 'dragon' && !!IMG['dr_a.webp'], roarR = () => -.13 - .02 * sin(T * 31), jaw = () => { const a = roarR(), x = 14.6, y = -33.6, X = PX + x * cos(a) - y * sin(a), Y = P.y + 1 - lift() + x * sin(a) + y * cos(a); return [X, Y] }; // where the throat is while she roars
+// her own shots, step by step: each shot is [height, drift up or down, damage, big]. A winged star is one step up; a hit at step 4 or 5 is one down
+const BIGD = 1.3, SIDED = .25, VOLLEY = [[], [[0, 0, 1]], [[-4, 0, 1], [4, 0, 1]], [[0, 0, 1], [-2, -95, 1], [2, 95, 1]], [[-2, -95, 1], [2, 95, 1], [0, 0, BIGD, 1]], [[-2, -95, 1], [2, 95, 1], [-15, -8, SIDED], [15, 8, SIDED], [0, 0, BIGD, 1]]], STEP = ['', '', 'Two shots', 'Three shots', 'Big shot', 'Five shots'];
 const pose = () => P.dead || P.ow > 0 ? 11 : P.hop > 0 ? (P.up ? (P.hop > P.hd * .5 ? 8 : 9) : 10) : P.cast > 0 && !(roll > .25 && SKINS[skin].mv === 'run') ? (P.cast > .09 ? 18 : 19) : SKINS[skin].mv === 'fly' ? T * 12 % 8 : roll > .25 ? T * 13 % 8 : 12 + T * 7 % 6;
 
 // ---------- flow ----------
@@ -610,7 +612,13 @@ let gp = 0; const gmax = () => GUIDE().length - 1;
 function guide(n = 0, d = 0) {
   mode = 'guide'; gp = clamp(n, 0, gmax()); show(); const bk = $('gbook'), pg = GUIDE()[gp]; [...bk.children].forEach((e, i) => { e.innerHTML = pg[i] }); bk.scrollTop = 0; paintKeys();
   $('gno').textContent = `${gp + 1} / ${gmax() + 1}`; $('gprev').disabled = gp === 0; $('gnext').disabled = gp === gmax();
-  bk.classList.remove('turn'); if (d) { bk.style.setProperty('--d', d * 24 + 'px'); void bk.offsetWidth; bk.classList.add('turn') } if (gp === 0) demo();
+  bk.classList.remove('turn'); if (d) { bk.style.setProperty('--d', d * 24 + 'px'); void bk.offsetWidth; bk.classList.add('turn') } if (gp === 0) demo(); if ($('gshots')) steps();
+}
+async function steps() { // five rows, one for each step, painted on the hidden game screen and copied into the book
+  const id = SKINS[skin].id; await Promise.all(FYP[id].map(n => load(`y_${n}.webp`).catch(() => {}))); const l = $('gshots'); if (mode !== 'guide' || !l) return; g.setTransform(S, 0, 0, S, 0, 0);
+  [...l.querySelectorAll('canvas')].forEach((c, i) => { const w = 170, h = 40, cool = i > 2 ? .13 : .16; c.width = Math.round(w * S); c.height = Math.round(h * S); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#2a1f4e'; g.fillRect(0, 0, w + 1, h + 1);
+    for (let n = 4; n >= 0; n--) for (const [o, v, d, big] of VOLLEY[i + 1]) { const t = .02 + n * cool, x = 8 + 540 * t; if (x > w + 30) continue; g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.translate(x, h / 2 + o + v * t); myShot(id, atan2(v, 540), t, big ? 1.75 : 1); g.restore() }
+    c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height, 0, 0, c.width, c.height) });
 }
 function demo() { // she jumps up out of the way of a shot, with her afterimage behind
   const c = $('gdemo'), n = 'sk_' + SKINS[skin].id, im = IMG[n + '.webp'], m = META[n]; if (!c) return; if (!im || !m) { load(n + '.webp').then(() => mode === 'guide' && gp === 0 && demo()).catch(() => {}); return }
@@ -1065,7 +1073,7 @@ function draw() {
   for (const i of items) crate(i.x, i.y, i.chute, 0, i.k); for (const e of foes) if (e.boss) { drawFoe(e); if (e.k === 'aday' && phase === 'boss') wkFront(e) } for (const e of foes) if (!e.boss) drawFoe(e);
   if (B.freeze > 0) for (const e of foes) { if (e.dying) continue; glow(GR, e.x, mid(e), e.h * .8, .4); sigil(e.x, e.fly ? mid(e) + e.h * .5 : e.y, max(26, e.w * .7), GR, .95, .32); for (const k of [-1, 1]) chain(e.x + k * (e.w * .5 + 16), H + 6, e.x - k * e.w * .3, mid(e) - e.h * .25) }
   hero(); for (const t of tel) if (t.kind === 'hammer') drawTel(t); danger();
-  const mc = SKINS[skin].c, sid = SKINS[skin].id; for (const b of bul) { if (roar() && !b.seek && b.x < PX + W * .42) continue; const y = b.y + (b.oy || 0) * max(0, 1 - b.t * 6); if (b.seek) { (b.tr ||= []).push(b.x, y); if (b.tr.length > 16) b.tr.splice(0, 2); starTail(b.tr, b.id2 ??= Math.random() < .5 ? '90,230,255' : mc); } g.save(); g.translate(b.x, y); myShot(sid, atan2(b.vy, b.vx), b.t, 1); g.restore() }
+  const mc = SKINS[skin].c, sid = SKINS[skin].id; for (const b of bul) { if (roar() && !b.seek && b.x < PX + W * .42) continue; const y = b.y + (b.oy || 0) * max(0, 1 - b.t * 6); if (b.seek) { (b.tr ||= []).push(b.x, y); if (b.tr.length > 16) b.tr.splice(0, 2); starTail(b.tr, b.id2 ??= Math.random() < .5 ? '90,230,255' : mc); } g.save(); g.translate(b.x, y); myShot(sid, atan2(b.vy, b.vx), b.t, b.big ? 1.75 : 1); g.restore() }
   for (const w of saws) { const y = lanes[w.l] - 28; glow(OR, w.x, y, 62, .8); const near = w.l === P.lane ? clamp((w.x - PX - 34) / 150, .12, 1) : 1; if (reel('sawfire', T * 16 + w.l * 3, w.x + 12, y, 150 * near, { ax: 0, h: 92 * (.45 + .55 * near), fx: 1 }) && reel('blade', 0, w.x, y, 84 * min(1, .3 + near * 2.2), { rot: w.t * 26 })) { if (near > .3) for (let i = 1; i < 4; i++) reel('blade', 0, w.x, y, 84, { rot: w.t * 26 - i * .1, a: .22 }); if (near < .3) continue; crescent(w.x, y, 38, w.t * 20, w.t * 20 + 1.7, 7, '255,190,110', .85); crescent(w.x, y, 38, w.t * 20 + PI, w.t * 20 + PI + 1.7, 7, '255,240,210', .8); continue } pic('sawfire', w.x, y, 140 + jit(w.l) * 10, { ax: .65, sy: 1 + (jit(w.l + 4) - .5) * .12, fy: tw % 2 }); g.save(); g.translate(w.x, y); g.scale(1.18, 1.18); g.rotate(w.t * 26); g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 3; g.fillStyle = '#d9def0'; g.beginPath(); for (let i = 0; i < 14; i++) { const a = i * PI / 7; g.lineTo(cos(a) * 33, sin(a) * 33); g.lineTo(cos(a + .16) * 25, sin(a + .16) * 25) } g.closePath(); g.stroke(); g.fill(); disc(0, 0, 18, '#aab2cc'); g.fillStyle = '#d8123c'; g.beginPath(); g.moveTo(-9, -7); g.lineTo(9, -7); g.lineTo(0, 9); g.fill(); disc(0, 0, 3, INK); g.restore() }
   if (B.beam > 0) bigBeam(); if (B.curse > 0 && boss && !boss.dying) curseArt(boss); skillFront(); drawDec();
   for (const b of eb) drawShot(b); for (const b of bolts) { const q = b.t, x = b.x0 + (b.x - b.x0) * q, y = -30 + (b.y + 30) * q * q; disc(x, y, 9, INK); disc(x, y, 7, '#5a4c70'); disc(x - 2, y - 2, 2, '#fff'); g.strokeStyle = `rgba(${RED},.7)`; g.lineWidth = 1.5; g.beginPath(); g.ellipse(b.x, b.y, 20 * (1.6 - q), 9 * (1.6 - q), 0, 0, 7); g.stroke() }
