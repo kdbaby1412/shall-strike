@@ -36,7 +36,7 @@ function resize() {
 const IMG = {}, wait = {};
 const BIG = /^(sk_|dr_|b_|m_|ci_|x_|y_|u_|heli|wk_|\d+_)/;
 // the big pictures are unpacked while loading and kept that way, so none of them has to be unpacked in the middle of a fight
-const load = n => wait[n] ||= new Promise((ok, no) => { const i = new Image; i.onload = async () => { let b = i; if (BIG.test(n) && window.createImageBitmap) try { await i.decode(); b = await createImageBitmap(i) } catch { b = i } IMG[n] = b; ok(b) }; i.onerror = () => { delete wait[n]; no(Error(n)) }; i.src = 'art/' + n });
+const load = n => wait[n] ||= new Promise((ok, no) => { const i = new Image; i.onload = async () => { let b = i; if (BIG.test(n) && window.createImageBitmap) try { await i.decode(); b = await createImageBitmap(i) } catch { b = i } IMG[n] = b; ok(b) }; let again = 0; i.onerror = () => { if (again < 2) { again++; setTimeout(() => { i.src = 'art/' + n + '?again=' + again }, 500 * again) } else { delete wait[n]; no(Error(n)) } }; i.src = 'art/' + n });
 // before a stage starts: put the light of the stage on every character, let go of pictures from other stages, and show each picture once off to the side
 async function ready(all, s) {
   for (const f in IMG) if (!all.includes(f) && (/^(sk_|dr_|ci_|x_|y_|u_|b_)/.test(f) || /^\d+_/.test(f) && parseInt(f) !== s)) { delete IMG[f]; delete wait[f] }
@@ -526,7 +526,14 @@ const pose = () => P.dead || P.ow > 0 ? 11 : P.hop > 0 ? (P.up ? (P.hop > P.hd *
 
 // ---------- flow ----------
 function reset() { boss = null; segs = []; decor = []; foes = []; bul = []; eb = []; fx = []; parts = []; items = []; tel = []; acts = []; ghosts = []; words = []; helis = []; bolts = []; saws = []; dec = []; for (const k in B) B[k] = 0; cut = null; nextSkill = null; imp = null; combo = 0; stop = 0; roll = 1; cam = 0; made = [140, 60, -100]; clicks = 0; held = false; P.dead = 0; P.hop = 0; P.shield = 0; P.ow = 0; P.ev = P.er = P.tap = P.leap = 0; P.lane = P.want = 2 }
+// ---------- a newer version is out: refresh once, on the way out of a stage or between two, never during one ----------
+const VER = '3a469bf65d86'; let newer = '', verAt = 0;
+const verAsk = () => { if (!CLOUD || newer || Date.now() - verAt < 60000) return; verAt = Date.now(); fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = t.trim(); let was = ''; try { was = sessionStorage.getItem('shall-upd') } catch { was = t } if (/^[0-9a-f]{12}$/.test(t) && t !== VER && was !== t) newer = t }).catch(() => {}) };
+function renew(s) { if (!newer) return false; try { sessionStorage.setItem('shall-upd', newer); if (s != null) sessionStorage.setItem('shall-go', s) } catch { return false } newer = ''; location.reload(); return true }
+setInterval(() => { verAsk.n = (verAsk.n || 0) + 1; if (verAsk.n % 120 === 3) verAsk(); if (newer && ['title', 'choose'].includes(mode) && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) renew(mode === 'choose' ? selStage : null) }, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) verAsk() });
 async function begin(s, fresh, atBoss) {
+  if (fresh && renew(s)) return;
   if (s === WK && !wkOpen(WEEK)) return weekly(); // his week is over
   M = s === WK ? WKM : MODES[lvl]; // the weekly boss has a level of difficulty of its own
   mode = 'load'; $('load').hidden = false; show(); const bar = $('load').querySelector('i'); bar.style.width = '0';
@@ -2094,25 +2101,25 @@ for (const k in UL) { const [m, p0, z, c, n = 1, sp = 0, r0 = 0] = UL[k]; ACT[k]
 function ch2bStep(dt) { for (const b of eb) { if (b.bk && b.x < 22) { b.bk = 0; b.vx = 235 * bv(); b.vy = 0; b.y = lanes[P.lane] - 28; b.y0 = b.y; burst(b.x, b.y, 8, b.c, 130); Snd.play('jump', .3, 1.4) } else if (b.bn && stage !== 13 && (b.y < lanes[0] - 62 && b.vy < 0 || b.y > lanes[2] - 8 && b.vy > 0)) { b.vy *= -1; b.bn--; burst(b.x, b.y, 8, b.c, 120) } } if (shh > 0) { shh = phase === 'boss' ? shh - dt : 0; for (const s of bul) if (!s.big && s.x > W * .55) { burst(s.x, s.y, 2, '255,233,168', 40); s.x = W + 999 } } }
 function ch2bBack() { if (!(shh > 0) || phase !== 'boss') return; const a = min(1, shh * 4); g.save(); for (let i = 0; i < 5; i++) { const r = ((T * 1.2 + i / 5) % 1); g.strokeStyle = `rgba(255,233,168,${.55 * a * (1 - r)})`; g.lineWidth = 3; g.beginPath(); g.arc(W * .86, H * .5, 40 + r * W * .42, PI * .6, PI * 1.4); g.stroke() } const z = g.createLinearGradient(W * .5, 0, W * .62, 0); z.addColorStop(0, 'rgba(255,226,150,0)'); z.addColorStop(1, `rgba(255,226,150,${.16 * a})`); g.fillStyle = z; g.fillRect(W * .5, 0, W * .5, H); g.restore() }
 // ---------- who helps where: the small question mark next to a stage. Only advice, nobody gets stronger. Only 2 and 3 star friends ----------
-const TIPS = { 0: [['prin', 'So many butterflies. She makes more.'], ['kaleb', 'Three levels full. Nine bolts. Easy maths.']],
+const TIPS = { 0: [['kaleb', 'Three levels full. Nine bolts. Easy maths.'], ['main', 'So many butterflies. The snake likes butterflies.']],
   1: [['aur', 'He bonks where I stand. She says where not to stand.'], ['remi', 'One bonk, one heart. She brings both back.']],
-  2: [['nyx', 'Wolves run fast. Not on a rope.'], ['aur', 'He aims. She already told me.']],
-  3: [['prin', 'Snakes follow me. Butterflies don’t.'], ['math', 'Two full skills beat a nest of snakes.']],
-  4: [['prin', 'Nine faces, a lot of shots. All butterflies.'], ['nyx', 'Crowded in here. Tie them up.']],
-  5: [['aur', 'Lightning on my level. She sees it first.'], ['math', 'A long fight. I want my skills twice.']],
-  6: [['prin', 'His notes fall like rain. Not anymore.'], ['main', 'His snake doesn’t like music either.']],
-  7: [['nyx', 'Same hat, same rope, on my side.'], ['kaleb', 'They come in rows. Bolts like rows.']],
-  8: [['math', 'He heals. I refill. Twice as rude.'], ['prin', 'Ravens and mist and shots. Shots go first.']],
+  2: [['aur', 'He aims. She already told me.'], ['kaleb', 'Wolves run fast. Lightning runs faster.']],
+  3: [['math', 'Two full skills beat a nest of snakes.'], ['main', 'Snakes? He brought a bigger one.']],
+  4: [['aur', 'Nine faces, one future. She’s seen it.'], ['math', 'Nine faces. Two full skills. Fair.']],
+  5: [['math', 'A long fight. I want my skills twice.'], ['main', 'Lightning is loud. The snake isn’t.']],
+  6: [['main', 'His snake doesn’t like music either.'], ['kaleb', 'His notes fall like rain. Rain and lightning go well together.']],
+  7: [['kaleb', 'They come in rows. Bolts like rows.'], ['aur', 'Ropes everywhere. She knows which level is free.']],
+  8: [['math', 'He heals. I refill. Twice as rude.'], ['aur', 'Ravens and mist. She looks through both.']],
   9: [['aur', 'Dragon. Two misses are worth everything.'], ['math', 'Longest fight of the night. Full skills, please.']],
-  11: [['prin', 'He stops his shots in the air. Good. Easy to swap.'], ['aur', 'Twelve bells. She counts for me.']],
-  12: [['aur', 'He cuts faster than I look. She looks earlier.'], ['remi', 'One cut, one bubble. Fair.']],
-  13: [['prin', 'Every arrow splits. Every butterfly doesn’t.'], ['nyx', 'Slimes everywhere. Rope.']],
-  14: [['prin', 'Four hundred popcorns. Zero after her.'], ['main', 'The snake eats popcorn. And bears.']],
+  11: [['aur', 'Twelve bells. She counts for me.'], ['kaleb', 'Gears hanging in the air. Metal and lightning. Boom.']],
+  12: [['aur', 'He cuts faster than I look. She looks earlier.'], ['kaleb', 'Steel armour. Nine bolts. Do the maths.']],
+  13: [['aur', 'He never misses. Unless she says so.'], ['main', 'Slimes everywhere. He feeds them to the snake.']],
+  14: [['main', 'The snake eats popcorn. And bears.'], ['aur', 'Burning hoops. She knows the gap.']],
   15: [['aur', 'Sheila slams where I stand. So I won’t.'], ['kaleb', 'Plants don’t like lightning.']],
-  16: [['remi', 'It’s hot. She brings a bubble.'], ['math', 'He’s built like an anvil. I need everything twice.']],
-  17: [['aur', 'Her axe comes back. I knew. She told me.'], ['prin', 'Shots from the front, shots from behind. All butterflies.']],
-  18: [['nyx', 'Everything here grows. Not on a rope.'], ['aur', 'A tower falls on me. I step left.']],
-  19: [['math', 'My small shots go quiet. My skills don’t.'], ['prin', 'Paper planes in, butterflies out.']],
+  16: [['math', 'He’s built like an anvil. I need everything twice.'], ['remi', 'It’s hot. She brings a bubble.']],
+  17: [['aur', 'Her axe comes back. I knew. She told me.'], ['math', 'Her axe takes a while. My skills don’t.']],
+  18: [['aur', 'A tower falls on me. I step left.'], ['kaleb', 'Thorns everywhere. They burn nicely.']],
+  19: [['math', 'My small shots go quiet. My skills don’t.'], ['aur', 'Genie says quiet. She already knew.']],
   20: [['math', 'Last boss. Everything, again, please.'], ['aur', 'She knows the drop before the bass does.']] };
 function tipPaint() { const L = TIPS[selStage], b = $('tipb'), box = $('tips'); b.hidden = !L; box.hidden = true; b.setAttribute('aria-expanded', 'false'); if (!L) return; const have = friends();
   box.innerHTML = `<h3>Who helps here?</h3>` + L.map(([id, why]) => { const h = HELP[id]; return `<button data-h="${id}" ${have.includes(id) ? '' : 'disabled'}><img src="art/face_${h.who}.webp" alt=""><span><b>${h.n}</b> <i class="s${h.s}">${'★'.repeat(h.s)}</i><small>${why}</small></span><em>${AS.id === id ? 'With me' : have.includes(id) ? 'Take' : id === 'remi' ? 'In my gift box' : 'In the machine'}</em></button>` }).join('');
@@ -2214,7 +2221,7 @@ function frame(t) { const ms = t - prev || 0, all = min(.068, ms / 1000), n = al
 (async () => {
   setTouch(matchMedia('(pointer:coarse)').matches); Snd.mute(Snd.muted); resize(); const bar = $('load').querySelector('i'); bar.style.width = '30%';
   await Promise.race([Promise.allSettled([load('full.webp'), document.fonts.load('40px "Dela Gothic One"', 'Shall蝶' + KANA), document.fonts.load('700 16px "Zen Maru Gothic"', 'Shall')]), new Promise(r => setTimeout(r, 4000))]);
-  $('load').hidden = true; title(); resend(); artOf(skin); setTimeout(() => { if (!navigator.connection?.saveData) artAll() }, 1200); if (CLOUD) { accPaint(); sync(1) } Snd.init(); requestAnimationFrame(frame); [...COMMON, ...skinPics(skin)].forEach(f => load(f).catch(() => {}));
+  $('load').hidden = true; title(); resend(); try { const s = sessionStorage.getItem('shall-go'); sessionStorage.removeItem('shall-go'); if (s != null && s !== '') { if (+s === WK) weekly(); else { choose(); selStage = +s; paintChoose() } } } catch {} artOf(skin); setTimeout(() => { if (!navigator.connection?.saveData) artAll() }, 1200); if (CLOUD) { accPaint(); sync(1) } Snd.init(); requestAnimationFrame(frame); [...COMMON, ...skinPics(skin)].forEach(f => load(f).catch(() => {}));
 })();
 for (const n of ['dragon', 'heron']) load(`spirit_${n}.webp`).catch(() => {});
 // a small window into the game for testing
