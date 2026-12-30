@@ -24,7 +24,7 @@ window.POOLS = [
   { n: 'Shall We Begin?', say: 'Old friends first. Slightly dented. Still cold.', ids: ['dra', 'main', 'math', 'aur', 'kaleb', 'nyx', 'pump', 'ghost', 'book'] },
 ];
 // Tabs: for a win (Easy, Normal, Hard, Maniac, weekly boss), for a spare card, for one can; chances by stars. The rules themselves are in wallet.js
-window.TABS = { win: [15, 20, 30, 45, 65], lose: [[2, 4], [3, 6], [4, 8], [6, 12], [8, 16]], pity: 50, quest: [10, 15, 20, 15], week: [50, 50, 60, 60, 80], feat: 100, spare: { normal: 10, rare: 15, legendary: 45, ultra: 105 }, cost: 50, up: .8, rate: [0, 63, 30, 5, 2] };
+window.TABS = { win: [15, 20, 30, 45, 65], lose: [[2, 4], [3, 6], [4, 8], [6, 12], [8, 16]], pity: 50, quest: [10, 15, 20, 15], week: [50, 50, 60, 60, 80], feat: 100, back4: 65, spare: { normal: 10, rare: 15, legendary: 45, ultra: 105 }, cost: 50, up: .8, rate: [0, 63, 30, 5, 2] };
 // Chapter 2's ten, for the coming pools. art: their picture. Their skills are planned here and built pool by pool
 window.HELPERS.push(
   { id: 'spada', who: 'spada', s: 3, n: 'Spada', sk: 'Borrowed Time', jp: '借りた時間', c: '90,235,225', d: 'All their shots freeze in the air. Then they fly back.', call: 'Your watch works. Mostly. Use it.', got: 'He checked his pockets first. Rude. Correct, but rude.' },
