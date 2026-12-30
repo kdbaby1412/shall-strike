@@ -1,6 +1,6 @@
 # Shall Strike
 
-A 2D anime chibi side-scrolling shooter for the browser: 6 Shalls, 10 stages, 10 bosses. Computer first, works by touch on phones too.
+A 2D anime chibi side-scrolling shooter for the browser: 6 Shalls, 20 stages in two chapters, 20 bosses. Computer first, works by touch on phones too.
 
 ## Controls
 

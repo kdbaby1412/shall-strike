@@ -77,15 +77,15 @@ Object.assign(window.BOSSES, {
 // Stages 11 to 20. open: 1 = can be played already. title: the boss has a song of its own, for the Soundtrack. own: what Shall borrowed ten years ago
 window.STAGES2 = [
   { jp: '第十一夜', en: 'The Bell Loft', boss: 'spada', song: 'music1', bsong: 'boss11b', title: 'Breakthrough Point', own: 'his pocket watch. She used it as a coaster.', open: 1 },
-  { jp: '第十二夜', en: 'Eclipse Peak', boss: 'rael', song: 'music2', bsong: 'boss12', title: 'Rising Steel Horizon', own: 'his best sword. It cuts pizza.' },
-  { jp: '第十三夜', en: 'Crystal Heights', boss: 'aden', song: 'music3', bsong: 'boss13', title: 'Sparkling Horizon', own: 'his lucky crystal arrow. Best back scratcher she ever had.' },
-  { jp: '第十四夜', en: 'The Crimson Big Top', boss: 'moka', song: 'music1', bsong: 'boss14', title: 'Final Stand', own: 'four hundred popcorns. On her tab.' },
-  { jp: '第十五夜', en: 'Sheila', boss: 'storm', song: 'music2', bsong: 'boss15', title: 'Final Hour Resolve', own: 'one small fern. She was only meant to water it.' },
-  { jp: '第十六夜', en: 'The Titan Foundry', boss: 'james', song: 'music3', bsong: 'boss16', title: 'Rising to the Surface', own: 'his good kilt. It is a picnic blanket now.' },
-  { jp: '第十七夜', en: 'The Shattered Moon', boss: 'aria', song: 'music1', bsong: 'boss17', title: 'Cardfight', own: 'her wolf, for one weekend.' },
-  { jp: '第十八夜', en: 'The Rose Ruins', boss: 'ingil', song: 'music2', bsong: 'boss18', title: 'The Organ’s Last Note', own: 'nothing. She drew on the mask. In permanent marker.' },
-  { jp: '第十九夜', en: 'The Overdue Floor', boss: 'genie', song: 'music3', bsong: 'boss19', title: 'The Celesta’s Fairytale', own: 'a library book. It was due ten years ago.' },
-  { jp: '第二十夜', en: 'Neon Terminal', boss: 'yuna', song: 'music1', bsong: 'boss20', title: 'Final Boss Protocol', own: 'the headphones. Yes. Those headphones.' },
+  { jp: '第十二夜', en: 'Eclipse Peak', boss: 'rael', song: 'music2', bsong: 'boss12', title: 'Rising Steel Horizon', own: 'his best sword. It cuts pizza.', open: 1 },
+  { jp: '第十三夜', en: 'Crystal Heights', boss: 'aden', song: 'music3', bsong: 'boss13', title: 'Sparkling Horizon', own: 'his lucky crystal arrow. Best back scratcher she ever had.', open: 1 },
+  { jp: '第十四夜', en: 'The Crimson Big Top', boss: 'moka', song: 'music1', bsong: 'boss14', title: 'Final Stand', own: 'four hundred popcorns. On her tab.', open: 1 },
+  { jp: '第十五夜', en: 'Sheila', boss: 'storm', song: 'music2', bsong: 'boss15', title: 'Final Hour Resolve', own: 'one small fern. She was only meant to water it.', open: 1 },
+  { jp: '第十六夜', en: 'The Titan Foundry', boss: 'james', song: 'music3', bsong: 'boss16', title: 'Rising to the Surface', own: 'his good kilt. It is a picnic blanket now.', open: 1 },
+  { jp: '第十七夜', en: 'The Shattered Moon', boss: 'aria', song: 'music1', bsong: 'boss17', title: 'Cardfight', own: 'her wolf, for one weekend.', open: 1 },
+  { jp: '第十八夜', en: 'The Rose Ruins', boss: 'ingil', song: 'music2', bsong: 'boss18', title: 'The Organ’s Last Note', own: 'nothing. She drew on the mask. In permanent marker.', open: 1 },
+  { jp: '第十九夜', en: 'The Overdue Floor', boss: 'genie', song: 'music3', bsong: 'boss19', title: 'The Celesta’s Fairytale', own: 'a library book. It was due ten years ago.', open: 1 },
+  { jp: '第二十夜', en: 'Neon Terminal', boss: 'yuna', song: 'music1', bsong: 'boss20', title: 'Final Boss Protocol', own: 'the headphones. Yes. Those headphones.', open: 1 },
 ];
 window.STORY.two = [
   ['', '12:06. The clock works again. Breakfast is at eight.'],

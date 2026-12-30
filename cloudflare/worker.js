@@ -21,7 +21,7 @@ const table = db => ready ??= db.batch([
 
 async function ladder(url, db) {
   const stage = Number(url.searchParams.get('stage') || NaN), id = url.searchParams.get('id') || '';
-  if (!whole(stage, 0, 9)) return json({ error: 'stage' }, 400);
+  if (!whole(stage, 0, 20) || stage === 10) return json({ error: 'stage' }, 400);
   const { results } = await db.prepare('SELECT id, name, skin, score FROM scores WHERE stage = ? ORDER BY score DESC, at LIMIT 10').bind(stage).all();
   return json({ rows: results.map(r => ({ n: r.name, k: r.skin, s: r.score, me: r.id === id })) }); // player ids stay on the server
 }
@@ -29,7 +29,7 @@ async function ladder(url, db) {
 async function score(req, db) {
   const text = await req.text(); if (text.length > 1000) return json({ error: 'size' }, 400);
   let b; try { b = JSON.parse(text) } catch { return json({ error: 'json' }, 400) }
-  if (!b || !/^[0-9a-f]{32}$/.test(b.id) || !whole(b.stage, 0, 9) || !whole(b.skin, 0, 5) || !whole(b.score, 1, MAX)) return json({ error: 'fields' }, 400);
+  if (!b || !/^[0-9a-f]{32}$/.test(b.id) || !whole(b.stage, 0, 20) || b.stage === 10 || !whole(b.skin, 0, 5) || !whole(b.score, 1, MAX)) return json({ error: 'fields' }, 400);
   await db.prepare('INSERT INTO scores (stage, id, name, skin, score, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (stage, id) DO UPDATE SET name = excluded.name, skin = excluded.skin, score = excluded.score, at = excluded.at WHERE excluded.score >= scores.score').bind(b.stage, b.id, cleanName(b.name), b.skin, b.score, Date.now()).run();
   const r = await db.prepare('SELECT COUNT(*) + 1 AS rank FROM scores WHERE stage = ?1 AND score > (SELECT score FROM scores WHERE stage = ?1 AND id = ?2)').bind(b.stage, b.id).first();
   return json({ rank: r.rank });
@@ -188,7 +188,7 @@ async function wallet(req, url, env) {
     if (!(w.gift >= 2)) { const box = (n, x) => db.prepare("INSERT INTO gifts (nonce, pid, box, tabs, friend, note, who, at) VALUES (?1, ?2, 1, 0, ?3, ?4, 0, ?5) ON CONFLICT (nonce) DO NOTHING").bind(n + ' ' + b.pid, b.pid, x.id, x.note, now); await db.batch([...(w.gift ? [] : [box('welcome', W.WELCOME)]), box('ticket', W.TICKET)]) } // Remi and a launch ticket for everybody, once. First the boxes, then the mark: if it stops in between, nothing is lost or doubled
     if (!(w.gift >= 2) || acc) return done(await change(db, b.pid, w => { w.gift = 2; return { hello: acc ? W.hello(w) : 0 } })); return done({ w, code: row.code });
   }
-  if (b.op === 'draw') return done(await change(db, b.pid, w => W.draw(w, now, rnd, [1, 2].includes(b.all) ? b.all : 0, ['tabs', 'ticket'].includes(b.five) ? b.five : '')));
+  if (b.op === 'draw') return done(await change(db, b.pid, w => W.draw(w, now, rnd, [1, 2, ...W.WEEKLY].includes(b.all) ? b.all : 0, ['tabs', 'ticket'].includes(b.five) ? b.five : '')));
   if (b.op === 'win') return done(await change(db, b.pid, w => W.win(w, b.id, b.lvl, now)));
   if (b.op === 'scrap') return done(await change(db, b.pid, w => W.scrap(w, b.list, now)));
   if (b.op === 'box') { // opens one gift box: the box is marked and its content paid in one step, so it can never pay twice
