@@ -204,7 +204,14 @@ async function wallet(req, url, env) {
   }
   return priv({ error: 'op' }, 400);
 }
-function give(w, g) { let tabs = g.tabs, isNew = false; if (W.TICKETS.includes(g.friend)) { const k = { [W.LEGEND]: 'leg', [W.CHOICE]: 'cho' }[g.friend] || 'tix'; w[k] = (w[k] || 0) + 1; isNew = true } else if (g.friend) { isNew = !w.own.includes(g.friend); if (isNew) w.own.push(g.friend); else if (g.who !== 0) tabs += W.BACK[W.STAR[g.friend]] || 0 } w.tabs += tabs; return { tabs1: tabs, friend: g.friend, isNew } }
+// what is in a gift: tabs, and any number of friends and tickets, kept as one line with commas
+function give(w, g) {
+  let tabs = g.tabs; const got = String(g.friend || '').split(',').filter(Boolean).map(id => {
+    if (W.TICKETS.includes(id)) { const k = { [W.LEGEND]: 'leg', [W.CHOICE]: 'cho' }[id] || 'tix'; w[k] = (w[k] || 0) + 1; return { id, isNew: true } }
+    const isNew = !w.own.includes(id); if (isNew) w.own.push(id); else if (g.who !== 0) tabs += W.BACK[W.STAR[id]] || 0; return { id, isNew };
+  });
+  w.tabs += tabs; return { tabs1: tabs, friend: got[0]?.id || '', isNew: !!got[0]?.isNew, got };
+}
 
 // ---------- who is playing now: an open page says so about once a minute, and says bye when it is put away ----------
 const PLACES = ['menu', 'stage', 'boss', 'pause', 'machine', 'weekly', 'bye'], HERE = 150000;
@@ -244,7 +251,7 @@ async function admin(p, req, url, env) {
   if (p === '/api/admin/log' && req.method === 'GET') return priv({ rows: (await db.prepare('SELECT g.id, g.box, g.tabs, g.friend, g.note, g.at, g.seen, w.code, a.name AS player FROM gifts g LEFT JOIN wallets w ON w.pid = g.pid LEFT JOIN accounts a ON a.pid = g.pid WHERE g.who > 0 ORDER BY g.id DESC LIMIT 40').all()).results });
   if (req.method !== 'POST') return priv({ error: 'not found' }, 404); const b = await body(req, 2000); if (!b) return priv({ error: 'fields' }, 400);
   if (p === '/api/admin/give') {
-    const note = String(b.note ?? '').normalize('NFKC').replace(/[\p{C}\u200b-\u200f\u202a-\u202e\u2066-\u2069]/gu, ' ').trim(), friend = b.friend || ''; if (!/^[0-9A-F]{8}$/.test(b.code) || !HEX32.test(b.nonce) || !whole(b.tabs, 0, 5000) || !whole(b.box, 0, 1) || [...note].length > 120 || friend && !W.TICKETS.includes(friend) && !Object.hasOwn(W.STAR, friend) || !b.tabs && !friend) return priv({ error: 'fields' }, 400);
+    const note = String(b.note ?? '').normalize('NFKC').replace(/[\p{C}\u200b-\u200f\u202a-\u202e\u2066-\u2069]/gu, ' ').trim(), list = Array.isArray(b.list) ? b.list : b.friend ? [b.friend] : [], friend = list.join(), F1 = list.filter(x => !W.TICKETS.includes(x)); if (!/^[0-9A-F]{8}$/.test(b.code) || !HEX32.test(b.nonce) || !whole(b.tabs, 0, 5000) || !whole(b.box, 0, 1) || [...note].length > 120 || list.length > 8 || new Set(F1).size !== F1.length || !list.every(x => typeof x === 'string' && (W.TICKETS.includes(x) || Object.hasOwn(W.STAR, x))) || !b.tabs && !list.length) return priv({ error: 'fields' }, 400);
     const w = await db.prepare('SELECT pid FROM wallets WHERE code = ?1').bind(b.code).first(); if (!w) return priv({ error: 'nobody' }, 404);
     const row = () => db.prepare("INSERT INTO gifts (nonce, pid, box, tabs, friend, note, who, at) VALUES (?1, ?2, 1, ?3, ?4, ?5, ?6, ?7) ON CONFLICT (nonce) DO NOTHING").bind(b.nonce, w.pid, b.tabs, friend, note, me.uid, now);
     if (b.box) { await row().run(); return priv({ ok: 1 }) }

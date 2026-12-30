@@ -457,6 +457,9 @@ dialog#soon{width:min(1080px,100vw)}#soon>p{margin:0 0 6px}#soonl h3{font:400 22
 @media(max-width:860px) and (orientation:portrait){#machine #m-fr{position:absolute;right:0;bottom:calc(100% + 66px);min-height:44px;padding:9px 16px;font-size:16px}}
 @media(max-width:600px){#pals li{grid-template-columns:96px minmax(0,1fr)}#pals .no{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-height:460px) and (orientation:landscape){#machine #m-fr{font-size:15px}}</style>
+<style>/* a gift box with several things */
+#gin .many{list-style:none;margin:0;padding:0;display:grid;gap:8px;width:100%;max-height:min(46vh,340px);overflow:auto}#gin .many li{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:#fff;border:2px solid #17102b;padding:6px 12px 6px 6px;color:#17102b}#gin .many img{width:54px;height:54px;object-fit:cover;object-position:50% 20%;display:block}#gin .many img.tk{object-fit:contain;object-position:50%}#gin .many b{display:block;font:400 18px/1.15 var(--big)}#gin .many small{font-size:14.5px}#gift.many>img{max-height:120px;width:auto}
+@media(max-height:460px){#gift.many>img{display:none}#gin .many{max-height:29vh}#gift.many #gnote,#gift.many .big{margin:0;line-height:1.1}}</style>
 </head>
 <body>
 <div id="game"><canvas id="c" aria-label="Shall Strike game screen"></canvas></div>
