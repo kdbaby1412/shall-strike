@@ -230,10 +230,20 @@ async function admin(p, req, url, env) {
   return priv({ error: 'not found' }, 404);
 }
 
+// a film, whole or the piece that was asked for (iPhones only play films that come in pieces)
+async function film(req, url, env) {
+  const r = await env.ASSETS.fetch(new Request(url, { method: 'GET' })), h = new Headers(r.headers), m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || ''); if (!r.ok) return r; h.set('accept-ranges', 'bytes'); h.set('content-type', 'video/mp4');
+  if (!m || !m[1] && !m[2]) return req.method === 'HEAD' ? new Response(null, { headers: h }) : new Response(r.body, { headers: h });
+  const b = await r.arrayBuffer(), n = b.byteLength, a = m[1] ? Number(m[1]) : Math.max(0, n - Number(m[2])), z = m[1] && m[2] ? Math.min(Number(m[2]), n - 1) : n - 1;
+  if (a >= n || a > z) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${n}`, 'accept-ranges': 'bytes' } });
+  h.set('content-range', `bytes ${a}-${z}/${n}`); h.set('content-length', String(z - a + 1)); return new Response(req.method === 'HEAD' ? null : b.slice(a, z + 1), { status: 206, headers: h });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname;
     if (p === '/ladder.js') return new Response(`window.LADDER = ${JSON.stringify(url.origin + '/api')};\n`, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' } });
+    if (p.endsWith('.mp4')) return film(req, url, env);
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: HEAD });
     if (env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get('cf-connecting-ip') || 'none' })).success) return json({ error: 'slow down' }, 429);
