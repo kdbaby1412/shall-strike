@@ -1,6 +1,7 @@
 // The rules of Shall's vending machine. The server uses this file; a copy of the game without a server plays by the same rules on the device.
 export const COST = 50, SURE = 50, HELLO = 150, CAP = 3000; // tabs for one can, three stars or better within so many cans, tabs for making an account, most tabs from wins and spare cards in one day
 export const RATE = [0, 63, 30, 5, 2], BACK = [0, 15, 20, 35, 65], WIN = [15, 20, 30, 45, 65], SPARE = { normal: 10, rare: 15, legendary: 45, ultra: 105 }; // chances by stars, tabs for the same friend again, for a win (Easy, Normal, Hard, Maniac, weekly boss), for a spare card
+export const LOSE = [[2, 4], [3, 6], [4, 8], [6, 12], [8, 16]], PITY = 50; // for a run she lost or left, by level: before the boss, at the boss. At most PITY of these a day, so losing on purpose is no job
 export const STAR = { pump: 1, ghost: 1, book: 1, gold: 4, math: 3, evilos: 4, aur: 3, kaleb: 2, main: 3, dra: 4, bat: 1, wolf: 1, skel: 1, nyx: 2, prin: 2, dok: 4, aday: 4, remi: 3 }, START = ['pump', 'ghost', 'book'];
 export const OPEN = Date.parse('2026-12-29T18:42:00Z'), LONG = 14 * 864e5; // OPEN: the day the machine goes live. LONG: how long a poster stays
 // The friend of a weekly boss has 4 stars and comes only from a poster of their own, for two weeks. Never from the other posters
@@ -16,7 +17,7 @@ export const poolEnd = t => { const e = OPEN + LONG * (poolAt(t) + 1); return t 
 const num = (v, hi) => Number.isInteger(v) && v >= 0 && v <= hi;
 const pay = (w, n, now) => { if (w.got?.d !== day(now)) w.got = { d: day(now), n: 0 }; const k = Math.max(0, Math.min(n, CAP - w.got.n)); w.got.n += k; w.tabs += k; return k };
 export const fresh = rnd => ({ tabs: 0, own: [START[Math.floor(rnd() * START.length)]], n: 0, day: '', wins: [], last: 0, scrap: {}, acc: 0, cans: 0 });
-export const view = (w, now) => ({ tabs: w.tabs, tix: w.tix || 0, own: w.own, sure: SURE - w.n, free: w.day !== day(now), pool: poolAt(now), end: poolEnd(now), lims: limitsAt(now).map(l => [l.boss, l.end]), limit: limitsAt(now)[0]?.end || 0, boss: limitsAt(now)[0]?.boss || '' }); // limit and boss: for pages that are still open from before
+export const view = (w, now) => ({ tabs: w.tabs, tix: w.tix || 0, own: w.own, sure: SURE - w.n, free: w.day !== day(now), pool: poolAt(now), end: poolEnd(now), lims: limitsAt(now).map(l => [l.boss, l.end]), limit: limitsAt(now)[0]?.end || 0, boss: limitsAt(now)[0]?.boss || '', pity: PITY - pit(w, now) }); // limit and boss: for pages that are still open from before
 const can = (w, now, rnd, kind, lim) => { // one can falls out
   w.n++; w.cans++; let u = rnd() * 100, s = 1; for (; s < 4 && (u -= RATE[s]) >= 0; s++); if (w.n >= SURE && s < 3) s = 3; if (s > 2) w.n = 0;
   const P = kind === 1 ? EVERY : lim ? lim.ids : POOLS[poolAt(now)], near = P.filter(i => STAR[i] === s), far = EVERY.filter(i => STAR[i] === s && !P.includes(i)), of = !near.length || far.length && rnd() >= UP ? far : near, id = of[Math.floor(rnd() * of.length)], isNew = !w.own.includes(id), back = isNew ? 0 : BACK[s]; if (isNew) w.own.push(id); w.tabs += back; return { id, isNew, back };
@@ -30,6 +31,11 @@ export function win(w, id, lvl, now) { // each win pays once, however often it i
   if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id) || !num(lvl, 4)) return { error: 'fields' }; if (w.wins.includes(id)) return { paid: 0 }; if (now - w.last < 20000) return { error: 'soon' };
   w.wins = [...w.wins, id].slice(-30); w.last = now; return { paid: pay(w, WIN[lvl], now) };
 }
+const pit = (w, now) => w.pit?.d === day(now) ? w.pit.n : 0;
+export function lose(w, id, lvl, far, now) { // a few tabs for a lost run, once each. The page counts only runs of half a minute or more
+  if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id) || !num(lvl, 4) || !num(far, 1)) return { error: 'fields' }; if (w.wins.includes(id)) return { paid: 0 }; const n = pit(w, now); if (n >= PITY) return { paid: 0 }; if (now - (w.lt || 0) < 25000) return { error: 'soon' };
+  w.wins = [...w.wins, id].slice(-30); w.lt = now; const k = pay(w, Math.min(LOSE[lvl][far], PITY - n), now); w.pit = { d: day(now), n: n + k }; return { paid: k };
+}
 export function scrap(w, list, now) { // list: [card, kind, how many of it were ever taken apart]. Only what is new is paid
   if (!Array.isArray(list) || list.length > 200) return { error: 'fields' }; let paid = 0;
   for (const [c, r, n] of list) { if (typeof c !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,23}$/.test(c) || !SPARE[r] || !num(n, 9999)) return { error: 'fields' }; const old = Object.hasOwn(w.scrap, c) ? w.scrap[c] : 0; if (n > old) { paid += (n - old) * SPARE[r]; w.scrap[c] = n } }
@@ -37,5 +43,5 @@ export function scrap(w, list, now) { // list: [card, kind, how many of it were 
 }
 export function hello(w) { if (w.acc) return 0; w.acc = 1; w.tabs += HELLO; return HELLO } // once per account
 export function meet(w, g) { // a guest's machine goes into the account
-  if ((w.met || 0) >= 5) return; w.met = (w.met || 0) + 1; w.tabs += g.tabs; w.own = [...new Set([...w.own, ...g.own])]; w.n = Math.max(w.n, g.n); w.cans += g.cans; w.tix = (w.tix || 0) + Math.max(0, (g.tix || 0) - (g.gift > 1 && w.gift > 1 ? 1 : 0)); w.gift = Math.max(w.gift || 0, g.gift || 0); if (g.day > w.day) w.day = g.day; for (const c in g.scrap) w.scrap[c] = Math.max(Object.hasOwn(w.scrap, c) ? w.scrap[c] : 0, g.scrap[c]); w.wins = [...new Set([...w.wins, ...g.wins])].slice(-30);
+  if ((w.met || 0) >= 5) return; w.met = (w.met || 0) + 1; w.tabs += g.tabs; w.own = [...new Set([...w.own, ...g.own])]; w.n = Math.max(w.n, g.n); w.cans += g.cans; w.tix = (w.tix || 0) + Math.max(0, (g.tix || 0) - (g.gift > 1 && w.gift > 1 ? 1 : 0)); w.gift = Math.max(w.gift || 0, g.gift || 0); if (g.day > w.day) w.day = g.day; if (g.pit && (!w.pit || g.pit.d > w.pit.d || g.pit.d === w.pit.d && g.pit.n > w.pit.n)) w.pit = g.pit; for (const c in g.scrap) w.scrap[c] = Math.max(Object.hasOwn(w.scrap, c) ? w.scrap[c] : 0, g.scrap[c]); w.wins = [...new Set([...w.wins, ...g.wins])].slice(-30);
 }
