@@ -140,7 +140,7 @@ async function account(p, req, url, env) {
   if (p === '/api/account/gone' && req.method === 'POST') { // for good: progress, logins and ladder rows
     if (env.LOGIN && !(await env.LOGIN.limit({ key: 'id ' + a.id })).success) return priv({ error: 'slow down' }, 429);
     if (!await known(db, a, b.key)) return priv({ error: 'wrong' }, 401);
-    await db.batch([db.prepare('DELETE FROM sessions WHERE uid = ?1').bind(a.uid), db.prepare('DELETE FROM scores WHERE id = ?1').bind(a.pid), db.prepare('DELETE FROM weekly WHERE id = ?1').bind(a.pid), db.prepare('DELETE FROM wallets WHERE pid = ?1').bind(a.pid), db.prepare('DELETE FROM gifts WHERE pid = ?1').bind(a.pid), db.prepare('DELETE FROM admins WHERE uid = ?1').bind(a.uid), db.prepare('DELETE FROM accounts WHERE uid = ?1').bind(a.uid)]);
+    await db.batch([db.prepare('DELETE FROM sessions WHERE uid = ?1').bind(a.uid), db.prepare('DELETE FROM scores WHERE id = ?1').bind(a.pid), db.prepare('DELETE FROM weekly WHERE id = ?1').bind(a.pid), db.prepare('DELETE FROM wallets WHERE pid = ?1').bind(a.pid), db.prepare('DELETE FROM online WHERE pid = ?1').bind(a.pid), db.prepare('DELETE FROM gifts WHERE pid = ?1').bind(a.pid), db.prepare('DELETE FROM admins WHERE uid = ?1').bind(a.uid), db.prepare('DELETE FROM accounts WHERE uid = ?1').bind(a.uid)]);
     return priv({ ok: 1 });
   }
   return priv({ error: 'not found' }, 404);
@@ -154,6 +154,7 @@ const table4 = db => ready4 ??= db.batch([
   db.prepare('CREATE INDEX IF NOT EXISTS wallet_at ON wallets (at DESC)'),
   db.prepare('CREATE TABLE IF NOT EXISTS gifts (id INTEGER PRIMARY KEY, nonce TEXT NOT NULL UNIQUE, pid TEXT NOT NULL, box INTEGER NOT NULL, tabs INTEGER NOT NULL, friend TEXT NOT NULL, note TEXT NOT NULL, who INTEGER NOT NULL, at INTEGER NOT NULL, seen INTEGER)'),
   db.prepare('CREATE INDEX IF NOT EXISTS gift_of ON gifts (pid, seen)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS online (pid TEXT PRIMARY KEY, at INTEGER NOT NULL, since INTEGER NOT NULL, place TEXT NOT NULL, stage INTEGER NOT NULL, lvl INTEGER NOT NULL)'), // who has the game open, for the owner only
   db.prepare('CREATE TABLE IF NOT EXISTS admins (uid INTEGER PRIMARY KEY)'), // filled by hand in the database, never from the website
 ]).catch(e => { ready4 = null; throw e });
 const isAdmin = async (db, uid) => !!await db.prepare('SELECT 1 AS x FROM admins WHERE uid = ?1').bind(uid).first();
@@ -174,7 +175,7 @@ async function change(db, pid, f, only = '', args = [], more = null) {
 }
 async function moveWallet(db, from, to) { // a guest logs in: tabs, friends and unopened boxes come along
   const g = await db.prepare('DELETE FROM wallets WHERE pid = ?1 RETURNING data').bind(from).first(); if (g) await change(db, to, w => W.meet(w, JSON.parse(g.data)));
-  await db.prepare('UPDATE gifts SET pid = ?2 WHERE pid = ?1').bind(from, to).run();
+  await db.batch([db.prepare('UPDATE gifts SET pid = ?2 WHERE pid = ?1').bind(from, to), db.prepare('DELETE FROM online WHERE pid = ?1').bind(from)]);
   await db.prepare("DELETE FROM gifts WHERE pid = ?1 AND who = 0 AND seen IS NULL AND (friend = ?2 AND EXISTS (SELECT 1 FROM wallets, json_each(wallets.data, '$.own') WHERE wallets.pid = ?1 AND json_each.value = ?2) OR EXISTS (SELECT 1 FROM gifts b WHERE b.pid = ?1 AND b.who = 0 AND b.friend = gifts.friend AND (b.id < gifts.id OR b.id > gifts.id AND b.seen IS NOT NULL)))").bind(to, W.WELCOME.id).run(); // only one Remi and one launch ticket for one player
 }
 const body = async (req, max) => { const t = await req.text(); if (t.length > max) return null; try { const b = JSON.parse(t); return isSave(b) ? b : null } catch { return null } };
@@ -199,6 +200,22 @@ async function wallet(req, url, env) {
 }
 function give(w, g) { let tabs = g.tabs, isNew = false; if (g.friend === W.TICKET.id) { w.tix = (w.tix || 0) + 1; isNew = true } else if (g.friend) { isNew = !w.own.includes(g.friend); if (isNew) w.own.push(g.friend); else if (g.who !== 0) tabs += W.BACK[W.STAR[g.friend]] || 0 } w.tabs += tabs; return { tabs1: tabs, friend: g.friend, isNew } }
 
+// ---------- who is playing now: an open page says so about once a minute, and says bye when it is put away ----------
+const PLACES = ['menu', 'stage', 'boss', 'pause', 'machine', 'weekly', 'bye'], HERE = 150000;
+async function here(req, url, env) {
+  const db = env.DB, from = req.headers.get('origin'); if (from && from !== url.origin) return priv({ error: 'origin' }, 403); if (req.method !== 'POST') return priv({ error: 'method' }, 405);
+  const b = await body(req, 300); if (!b || !HEX32.test(b.pid) || !PLACES.includes(b.p) || !whole(b.s, -1, 20) || !whole(b.l, 0, 3)) return priv({ error: 'fields' }, 400); await table4(db); const now = Date.now();
+  if (b.p === 'bye') await db.prepare('DELETE FROM online WHERE pid = ?1').bind(b.pid).run();
+  else await db.prepare('INSERT INTO online (pid, at, since, place, stage, lvl) VALUES (?1, ?2, ?2, ?3, ?4, ?5) ON CONFLICT (pid) DO UPDATE SET since = CASE WHEN online.at < ?6 THEN excluded.since ELSE online.since END, at = excluded.at, place = excluded.place, stage = excluded.stage, lvl = excluded.lvl').bind(b.pid, now, b.p, b.s, b.l, now - HERE).run();
+  return priv({ ok: 1 });
+}
+// everything the owner sees about these players, in one go, because a free database allows only 50 questions a time
+async function about(db, P) {
+  const IN = `(${P.map((_, i) => '?' + (i + 1)).join()})`, by = (l, k = 'pid') => Object.fromEntries(l.results.map(x => [x[k], x]));
+  const [w, a, n, o] = (await db.batch([db.prepare(`SELECT * FROM wallets WHERE pid IN ${IN}`).bind(...P), db.prepare(`SELECT pid, name, data, at FROM accounts WHERE pid IN ${IN}`).bind(...P), db.prepare(`SELECT id, name, MAX(at) AS at FROM (SELECT id, name, at FROM scores WHERE id IN ${IN} UNION ALL SELECT id, name, at FROM weekly WHERE id IN ${IN}) GROUP BY id`).bind(...P), db.prepare(`SELECT pid, COUNT(*) AS n FROM gifts WHERE pid IN ${IN} AND box = 1 AND seen IS NULL GROUP BY pid`).bind(...P)])).map((l, i) => by(l, i === 2 ? 'id' : 'pid'));
+  return P.filter(x => w[x]).map(x => { const d = JSON.parse(w[x].data), c = a[x], s = c ? JSON.parse(c.data) : null; return { pid: x, code: w[x].code, id: c?.name || '', name: n[x]?.name || '', tabs: d.tabs, own: d.own, cans: d.cans, stage: s ? (s.stage | 0) + 1 : 0, cards: s ? Object.keys(isSave(s.cards) ? s.cards : {}).length : 0, seen: Math.max(w[x].at, c?.at || 0, n[x]?.at || 0), boxes: o[x]?.n || 0 } });
+}
+
 // ---------- for the owner of the game ----------
 async function admin(p, req, url, env) {
   const db = env.DB, from = req.headers.get('origin'); if (from && from !== url.origin) return priv({ error: 'origin' }, 403); await Promise.all([table(db), table2(db), table3(db), table4(db)]);
@@ -209,12 +226,14 @@ async function admin(p, req, url, env) {
     const L = q ? await db.batch([db.prepare('SELECT pid FROM wallets WHERE code = ?1').bind(code.length === 8 ? code : '-'), db.prepare("SELECT pid FROM accounts WHERE id LIKE ?1 ESCAPE '\\' ORDER BY LENGTH(id), at DESC LIMIT 25").bind(like), db.prepare("SELECT DISTINCT id AS pid FROM scores WHERE LOWER(name) LIKE ?1 ESCAPE '\\' LIMIT 25").bind(like), db.prepare("SELECT DISTINCT id AS pid FROM weekly WHERE LOWER(name) LIKE ?1 ESCAPE '\\' LIMIT 25").bind(like)])
       : await db.batch([db.prepare('SELECT pid FROM wallets ORDER BY at DESC LIMIT 25')]);
     for (const l of L) for (const x of l.results) if (pids.size < 25) pids.add(x.pid);
-    // everything about these players in a few questions, because a free database allows only 50 a time
-    const P = [...pids], IN = `(${P.map((_, i) => '?' + (i + 1)).join()})`, by = (l, k = 'pid') => Object.fromEntries(l.results.map(x => [x[k], x])); if (!P.length) return priv({ rows: [], more: false });
+    const P = [...pids], IN = `(${P.map((_, i) => '?' + (i + 1)).join()})`; if (!P.length) return priv({ rows: [], more: false });
     const have = new Set((await db.prepare(`SELECT pid FROM wallets WHERE pid IN ${IN}`).bind(...P).all()).results.map(x => x.pid)), miss = P.filter(x => !have.has(x)); if (miss.length) { const v = []; for (const x of miss) v.push(x, await codeOf(x), JSON.stringify(W.fresh(rnd))); await db.prepare(`INSERT INTO wallets (pid, code, data, rev, made, at) VALUES ${miss.map((_, i) => `(?${i * 3 + 1}, ?${i * 3 + 2}, ?${i * 3 + 3}, 1, 0, 0)`).join()} ON CONFLICT DO NOTHING`).bind(...v).run() }
-    const [w, a, n, o] = (await db.batch([db.prepare(`SELECT * FROM wallets WHERE pid IN ${IN}`).bind(...P), db.prepare(`SELECT pid, name, data, at FROM accounts WHERE pid IN ${IN}`).bind(...P), db.prepare(`SELECT id, name, MAX(at) AS at FROM (SELECT id, name, at FROM scores WHERE id IN ${IN} UNION ALL SELECT id, name, at FROM weekly WHERE id IN ${IN}) GROUP BY id`).bind(...P), db.prepare(`SELECT pid, COUNT(*) AS n FROM gifts WHERE pid IN ${IN} AND box = 1 AND seen IS NULL GROUP BY pid`).bind(...P)])).map((l, i) => by(l, i === 2 ? 'id' : 'pid'));
-    const rows = P.filter(x => w[x]).map(x => { const d = JSON.parse(w[x].data), c = a[x], s = c ? JSON.parse(c.data) : null; return { code: w[x].code, id: c?.name || '', name: n[x]?.name || '', tabs: d.tabs, own: d.own, cans: d.cans, stage: s ? (s.stage | 0) + 1 : 0, cards: s ? Object.keys(isSave(s.cards) ? s.cards : {}).length : 0, seen: Math.max(w[x].at, c?.at || 0, n[x]?.at || 0), boxes: o[x]?.n || 0 } });
+    const rows = (await about(db, P)).map(({ pid, ...x }) => x);
     return priv({ rows, more: pids.size >= 25 });
+  }
+  if (p === '/api/admin/now' && req.method === 'GET') { // the secret id stays here, the page only gets the code
+    const L = (await db.prepare('SELECT o.* FROM online o JOIN wallets w ON w.pid = o.pid WHERE o.at > ?1 ORDER BY o.since LIMIT 200').bind(now - HERE).all()).results, top = L.slice(0, 60), O = Object.fromEntries(top.map(x => [x.pid, x])); await db.prepare('DELETE FROM online WHERE at < ?1').bind(now - 864e5).run();
+    return priv({ n: L.length, rows: top.length ? (await about(db, top.map(x => x.pid))).map(({ pid, ...x }) => ({ ...x, place: O[pid].place, at: O[pid].stage, lvl: O[pid].lvl, since: now - O[pid].since })) : [] });
   }
   if (p === '/api/admin/log' && req.method === 'GET') return priv({ rows: (await db.prepare('SELECT g.id, g.box, g.tabs, g.friend, g.note, g.at, g.seen, w.code, a.name AS player FROM gifts g LEFT JOIN wallets w ON w.pid = g.pid LEFT JOIN accounts a ON a.pid = g.pid WHERE g.who > 0 ORDER BY g.id DESC LIMIT 40').all()).results });
   if (req.method !== 'POST') return priv({ error: 'not found' }, 404); const b = await body(req, 2000); if (!b) return priv({ error: 'fields' }, 400);
@@ -249,6 +268,7 @@ export default {
     if (env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get('cf-connecting-ip') || 'none' })).success) return json({ error: 'slow down' }, 429);
     try {
       if (p === '/api/account' || p.startsWith('/api/account/')) return await account(p, req, url, env);
+      if (p === '/api/on') return await here(req, url, env);
       if (p === '/api/wallet') return await wallet(req, url, env);
       if (p.startsWith('/api/admin/')) return await admin(p, req, url, env);
       if (p === '/api/ladder' && req.method === 'GET') { await table(env.DB); return await ladder(url, env.DB) }
