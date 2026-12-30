@@ -5,7 +5,7 @@ export const LOSE = [[2, 4], [3, 6], [4, 8], [6, 12], [8, 16]], PITY = 50; // fo
 export const QUEST = [10, 15, 20, 15]; // for the three jobs of the day, and for having done all three
 export const WEEK = [50, 50, 60, 60, 80]; // for the four missions of the week, and for having done all four: 300
 export const FEAT = 100, FEATS = 11; // for each achievement on Hard and Maniac, once ever, and how many there are
-export const STAR = { pump: 1, ghost: 1, book: 1, gold: 4, math: 3, evilos: 4, aur: 3, kaleb: 2, main: 3, dra: 4, bat: 1, wolf: 1, skel: 1, nyx: 2, prin: 2, dok: 4, aday: 4, remi: 3 }, START = ['pump', 'ghost', 'book'];
+export const STAR = { pump: 1, ghost: 1, book: 1, gold: 4, math: 3, evilos: 4, aur: 3, kaleb: 2, main: 3, dra: 4, bat: 1, wolf: 1, skel: 1, nyx: 2, prin: 2, dok: 4, aday: 4, spada: 3, rael: 2, aden: 3, moka: 4, storm: 2, james: 4, aria: 4, ingil: 2, genie: 4, yuna: 4, remi: 3 }, START = ['pump', 'ghost', 'book'];
 export const OPEN = Date.parse('2026-12-29T18:42:00Z'), LONG = 14 * 864e5; // OPEN: the day the machine goes live. LONG: how long a poster stays
 // The friend of a weekly boss has 4 stars and comes only from a poster of their own, for two weeks. Never from the other posters
 export const LIMIT = [{ boss: 'aday', from: 0, end: OPEN + LONG, ids: ['aday', 'main', 'math', 'aur', 'kaleb', 'prin', 'bat', 'wolf', 'skel'] }], WEEKLY = LIMIT.map(l => l.boss);

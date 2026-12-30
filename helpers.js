@@ -25,18 +25,18 @@ window.POOLS = [
 ];
 // Tabs: for a win (Easy, Normal, Hard, Maniac, weekly boss), for a spare card, for one can; chances by stars. The rules themselves are in wallet.js
 window.TABS = { win: [15, 20, 30, 45, 65], lose: [[2, 4], [3, 6], [4, 8], [6, 12], [8, 16]], pity: 50, quest: [10, 15, 20, 15], week: [50, 50, 60, 60, 80], feat: 100, back4: 65, spare: { normal: 10, rare: 15, legendary: 45, ultra: 105 }, cost: 50, up: .8, rate: [0, 63, 30, 5, 2] };
-// Chapter 2's ten, for the coming pools. art: their picture. Their skills are planned here and built pool by pool
+// Chapter 2's ten: in the machine for everybody since the end of December
 window.HELPERS.push(
-  { id: 'spada', who: 'spada', s: 3, n: 'Spada', sk: 'Borrowed Time', jp: '借りた時間', c: '90,235,225', d: 'All their shots freeze in the air. Then they fly back.', call: 'Your watch works. Mostly. Use it.', got: 'He checked his pockets first. Rude. Correct, but rude.' },
-  { id: 'rael', who: 'rael', s: 3, n: 'Dominus Rael', sk: 'Eclipse Draw', jp: '日蝕抜刀', c: '255,96,70', d: 'One cut. All three levels.', call: 'Eight slices, please.', got: 'He bowed to the can. The can deserved it.' },
-  { id: 'aden', who: 'aden', s: 3, n: 'Aden Lonestar', sk: 'Never Misses', jp: '必中の星', c: '190,160,255', d: 'His arrows find every monster by themselves for 8 seconds.', call: 'Hit something. Anything but me.', got: 'He says he never misses. He missed the exit of the can.' },
-  { id: 'moka', who: 'moka', s: 2, n: 'Moka Busujima', sk: 'Drum Roll', jp: '開演の合図', c: '255,110,170', d: 'Cannons! Confetti! The monsters forget to shoot for 4 seconds.', call: 'Showtime. Bill me later.', got: 'She came with her own spotlight. Where was it?' },
-  { id: 'storm', who: 'storm', s: 2, n: 'StormJ', sk: 'Say Hi, Sheila', jp: 'シーラの挨拶', c: '150,240,110', d: 'A giant fern slams down on the fullest level.', call: 'Is Sheila hungry? She is now.', got: 'There’s a leaf in the can too. It’s growing.' },
-  { id: 'james', who: 'james', s: 2, n: 'James', sk: 'Hammer Time', jp: '鉄槌の刻', c: '255,170,80', d: 'The floor shakes. Everything that stands falls over.', call: 'Indoor voice off.', got: 'I heard him before the can fell.' },
-  { id: 'aria', who: 'aria', s: 3, n: 'Aria', sk: 'Biscuit, Fetch', jp: '取ってこい', c: '170,150,255', d: 'The wolf brings me every item on the way. And one heart.', call: 'Not you. The dog. ...The wolf. Sorry.', got: 'She sighed. The wolf didn’t. Hi, Biscuit.' },
-  { id: 'ingil', who: 'ingil', s: 3, n: 'Ingil', sk: 'Thorn Wall', jp: '茨の城壁', c: '255,90,120', d: 'A hedge of thorns stops every shot for 5 seconds.', call: 'You don’t have to talk. Just grow.', got: '“...” That’s a yes.' },
-  { id: 'genie', who: 'genie', s: 4, n: 'Genie', sk: 'Chapter One, the Dragon', jp: '第一章・黄金竜', c: '255,214,110', d: 'A dragon of golden ink flies through everything. Then my skills cost nothing for 8 seconds.', call: 'I’ll bring the book back. Read it out loud first.', got: 'She stamped the can. It’s due in two weeks.' },
-  { id: 'yuna', who: 'yuna', s: 4, n: 'Han Yuna', sk: 'Nine Lives Remix', jp: '九つの命リミックス', c: '255,120,240', d: 'The giant cat slaps everything. And I can’t lose my last heart for 10 seconds.', call: 'Drop it. The bass, not me.', got: 'She wants her headphones. I can’t hear her. Headphones.' },
+  { id: 'spada', who: 'spada', s: 3, n: 'Spada', sk: 'Borrowed Time', jp: '借りた時間', c: '90,235,225', d: 'All their shots stop in the air. Then they fly back.', call: 'Your watch works. Mostly. Use it.', got: 'He checked his pockets first. Rude. Correct, but rude.' },
+  { id: 'rael', who: 'rael', s: 2, n: 'Dominus Rael', sk: 'Eclipse Draw', jp: '日蝕抜刀', c: '255,96,70', d: 'One cut. All three levels. Every shot gone.', call: 'Eight slices, please.', got: 'He bowed to the can. The can deserved it.' },
+  { id: 'aden', who: 'aden', s: 3, n: 'Aden Lonestar', sk: 'Never Misses', jp: '必中の星', c: '190,160,255', d: 'His arrows find everybody by themselves for 8 seconds.', call: 'Hit something. Anything but me.', got: 'He says he never misses. He missed the exit of the can.' },
+  { id: 'moka', who: 'moka', s: 4, n: 'Moka Busujima', sk: 'Drum Roll', jp: '開演の合図', c: '255,110,170', d: 'Cannons! Confetti! Everybody forgets to shoot for 5 seconds. The boss too.', call: 'Showtime. Bill me later.', got: 'She came with her own spotlight. Where was it?' },
+  { id: 'storm', who: 'storm', s: 2, n: 'StormJ', sk: 'Say Hi, Sheila', jp: 'シーラの挨拶', c: '150,240,110', d: 'A giant fern slams down. On all three levels.', call: 'Is Sheila hungry? She is now.', got: 'There’s a leaf in the can too. It’s growing.' },
+  { id: 'james', who: 'james', s: 4, n: 'James', sk: 'Hammer Time', jp: '鉄槌の刻', c: '255,170,80', d: 'The floor shakes. Three times. Everything that stands falls over.', call: 'Indoor voice off.', got: 'I heard him before the can fell.' },
+  { id: 'aria', who: 'aria', s: 4, n: 'Aria', sk: 'Biscuit, Fetch', jp: '取ってこい', c: '170,150,255', d: 'A giant wolf bites everything and brings me every item. And two hearts.', call: 'Not you. The dog. ...The wolf. Sorry.', got: 'She sighed. The wolf didn’t. Hi, Biscuit.' },
+  { id: 'ingil', who: 'ingil', s: 2, n: 'Ingil', sk: 'Thorn Wall', jp: '茨の城壁', c: '255,90,120', d: 'A hedge of thorns stops every shot for 5 seconds.', call: 'You don’t have to talk. Just grow.', got: '“...” That’s a yes.' },
+  { id: 'genie', who: 'genie', s: 4, n: 'Genie', sk: 'Golden Chapter', jp: '第一章・黄金竜', c: '255,214,110', d: 'A dragon of golden ink flies through everything. Then my skills are free for 8 seconds.', call: 'I’ll bring the book back. Read it out loud first.', got: 'She stamped the can. It’s due in two weeks.' },
+  { id: 'yuna', who: 'yuna', s: 4, n: 'Han Yuna', sk: 'Dev Mode', jp: '開発者モード', c: '255,120,240', d: 'She opens this game in her editor and deletes everything. Then I’m in god mode: nobody takes my last heart for 10 seconds.', call: 'Fix the game. In my favour.', got: 'She wants her headphones. I can’t hear her. Headphones.' },
 );
 // the pools after this one, two weeks each. free: places still open for somebody new
 // the present for everybody, once (WELCOME in wallet.js). Never in the machine
@@ -44,14 +44,45 @@ window.HELPERS.push({ id: 'remi', who: 'remi', s: 3, n: 'Remi Hayate', sk: 'Expr
 // a weekly boss as a friend: 4 stars, only on this poster, only for two weeks (LIMIT in wallet.js), never on the others
 window.LIMITED = { aday: { n: 'Shall We Dance?', say: 'Two weeks. Then he’s gone, and so is the music.', ids: ['aday', 'main', 'math', 'aur', 'kaleb', 'prin', 'bat', 'wolf', 'skel'] } };
 // the poster that never changes: everybody who can help already, but no weekly boss
-window.ANYONE = { n: 'Shall Take Anyone', say: 'Almost everybody in one machine. No favourites. Officially.', ids: ['dra', 'dok', 'gold', 'evilos', 'main', 'math', 'aur', 'kaleb', 'nyx', 'prin', 'pump', 'ghost', 'book', 'bat', 'wolf', 'skel'] };
+window.ANYONE = { n: 'Shall Take Anyone', say: 'Almost everybody in one machine. No favourites. Officially.', ids: ['dra', 'dok', 'gold', 'evilos', 'main', 'math', 'aur', 'kaleb', 'nyx', 'prin', 'spada', 'rael', 'aden', 'moka', 'storm', 'james', 'aria', 'ingil', 'genie', 'yuna', 'pump', 'ghost', 'book', 'bat', 'wolf', 'skel'] };
 window.SOON = [
   { n: 'Shall We Continue?', ids: ['dok', 'ingil', 'prin', 'spada', 'bat', 'wolf', 'skel'], free: 2 },
   { n: 'Shall Return It Tomorrow', ids: ['moka', 'gold', 'evilos', 'aden', 'rael', 'storm'], free: 2 },
   { n: 'Shall Miss the Bus', ids: ['yuna', 'aria', 'genie', 'james'], free: 4 },
 ];
-// the stars: drawn at random so that they come out even, except Draconia, Doktor Plaque, Moka and Han Yuna (4). A weekly boss is always 4, a monster always 1
-{ const S = {dra: 4, yuna: 4, dok: 4, moka: 4, gold: 4, evilos: 4, aria: 4, math: 3, ingil: 3, aden: 3, main: 3, genie: 3, aur: 3, rael: 3, prin: 2, aday: 4, james: 2, nyx: 2, kaleb: 2, storm: 2, spada: 2}, T = { prin: 'For 3 seconds every enemy shot turns into a butterfly.', bat: 'Every item flies to me for 5 seconds.',
-  gold: 'My shots hit twice as hard for 10 seconds.', evilos: 'Hera runs through all three levels. On fire. Then she does it again.', dok: 'A storm of ravens hits everything. And I get 3 hearts back.', math: 'Both my skills, full again. Then they refill three times as fast for 5 seconds.',
-  moka: 'Cannons! Confetti! Everything gets hit, and the monsters forget to shoot for 6 seconds.', aria: 'The wolf bites everything and brings me every item. And two hearts.', genie: 'A dragon of golden ink flies through everything.', spada: 'All their shots freeze in the air. Then they just fall down.' };
+// the stars: drawn at random, except Draconia, Doktor Plaque, Moka, Genie and Han Yuna (4). A weekly boss is always 4, a monster always 1
+{ const S = {dra: 4, yuna: 4, dok: 4, moka: 4, gold: 4, evilos: 4, aria: 4, math: 3, ingil: 2, aden: 3, main: 3, genie: 4, aur: 3, rael: 2, prin: 2, aday: 4, james: 4, nyx: 2, kaleb: 2, storm: 2, spada: 3}, T = { prin: 'For 3 seconds every enemy shot turns into a butterfly.', bat: 'Every item flies to me for 5 seconds.',
+  gold: 'My shots hit twice as hard for 10 seconds.', evilos: 'Hera runs through all three levels. On fire. Then she does it again.', dok: 'A storm of ravens hits everything. And I get 3 hearts back.', math: 'Both my skills, full again. Then they refill three times as fast for 5 seconds.' };
   for (const h of HELPERS) { if (S[h.id]) h.s = S[h.id]; if (T[h.id]) h.d = T[h.id] } }
+
+// what Shall writes about her friends, shown in Achievements under "My Friends"
+window.NOTES = {
+ "gold": "He takes the helmet off to eat. We all look away. We all saw the crumbs.",
+ "prin": "Her feet hurt. She says royalty doesn’t limp. I carry spare slippers now. Don’t tell her.",
+ "nyx": "Same Nyx, new hat. She thinks it’s a disguise. I say howdy and nobody gets hurt.",
+ "math": "Plays sad songs at parties. Cries at his own sad songs. I clapped once. He still talks about it.",
+ "evilos": "Comes with a dog. No, the dog comes with him. I bring treats for one of them.",
+ "aur": "She sees the future. She still walks into doors. She says that was meant to happen.",
+ "kaleb": "Nine faces, all grumpy. There’s a tenth one and it smiles. I’ve seen it. He says I haven’t.",
+ "main": "He tells me how every book ends. I tell him to stop. Then I ask what happened to the dragon.",
+ "dok": "He says I should drink more water. I drink cold things from cans. We’ve agreed to disagree.",
+ "dra": "She stopped the clock so nobody would leave. You could just ask, you know. I’d have stayed. Probably. Yes.",
+ "aday": "He whispers for a living. Then he hits a piano like it owes him money. Respect.",
+ "remi": "Always one minute late. Always shows up. I’ve decided the second part counts.",
+ "spada": "I kept his watch for ten years. Now he counts my minutes. Out loud. Worth it.",
+ "rael": "Very serious face. Very serious sword. Cuts a perfect pizza. He’s proud of it. He won’t say so. I will.",
+ "aden": "Never misses. Cried because I gave his arrow five stars. I’ve told everybody.",
+ "moka": "I went to her show four hundred times. For the popcorn. That’s my story and I’m sticking to it.",
+ "storm": "He talks to plants. Now one of them answers. That’s a bit my fault. Sheila says hi.",
+ "james": "He’s whispering. That’s what whispering sounds like up there. Great kilt. Even better blanket.",
+ "aria": "She says I stole her wolf’s heart. I didn’t steal it. I paid. In sausages.",
+ "ingil": "Never talks. Best listener I have. And the mask? My finest work. Signed on the inside.",
+ "genie": "No wishes. I checked. Three times. But she let me off the fine, and I’m not allowed to tell anyone. Oops.",
+ "yuna": "Builds whole games before lunch. Says I’m a bug in all of them. I say feature. The headphones stay here.",
+ "pump": "It rolls after me. It doesn’t pay rent. I’ve stopped asking.",
+ "ghost": "Dead tired. That was its joke. I didn’t laugh. You could hear.",
+ "book": "It knows everything. It also corrects my spelling. We’re on a break.",
+ "bat": "Brings me presents. Half of them were mine already.",
+ "wolf": "Good boy. Fast boy. No idea where he’s going. Same.",
+ "skel": "No guts. Comes along anyway. That’s more than most people do."
+};
