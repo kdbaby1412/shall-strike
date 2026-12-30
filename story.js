@@ -65,7 +65,7 @@ window.BOSSES = {
 // The weekly bosses, the newest first. film: the intro, card: chance in % that a win brings the boss's own card, hp / midhp: health of the boss and of the middle boss, tune: how hard it is (fit: damage of each outfit in this stage only, so that all six have a fair chance on the ladder)
 window.WEEKS = [
   { id: 'aday', name: 'AdayASMR', jp: '今週の強敵', en: 'Midnight Studio', boss: 'aday', mid: 'piano', song: 'music2', midsong: 'music3', film: 'art/weekly/aday.mp4', drop: { legendary: 25, ultra: 5 }, ends: '2027-01-04T17:06:00Z', hp: 1745, midhp: 560,
-    tune: { ease: .6, shot: 1.44, fly: 1.05, hp: .95, foes: 1.1, rage: .5, heli: 1, inv: 1.25, fit: [1, .87, .96, 1.06, .87, 1.25] } },
+    tune: { ease: .6, shot: 1.44, fly: 1.05, hp: 1, foes: 1.1, rage: .5, heli: 1, inv: 1.25, fit: [1, .87, .96, 1.06, .87, 1.25] } },
 ];
 Object.assign(window.BOSSES, {
   piano: { n: 'Fortissimo', t: 'The Haunted Grand Piano', c: '190,110,255', pre: [], post: [] },

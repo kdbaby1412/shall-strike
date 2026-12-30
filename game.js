@@ -96,18 +96,25 @@ const CY = '120,225,255', RED = '255,60,80', OR = '255,160,60', PK = '255,110,17
 
 // ---------- sound ----------
 const TONES = ['shoot', 'boom', 'hurt', 'eshoot', 'bigboom', 'power', 'heart', 'beam', 'slow', 'jump', 'warn', 'click', 'music1', 'music2', 'music3'], LONG = /^(boss|title)/; // long songs, dropped from memory when they are not needed
-const Snd = { ac: null, buf: {}, muted: store.get('mute', false), song: null, want: null, next: null, last: {}, busy: {},
+const APPLE = navigator.maxTouchPoints > 1 && /Mac|iP(ad|hone|od)/.test(navigator.platform || navigator.userAgent); // an iPad says it is a Mac
+const Snd = { ac: null, tryAt: -9e3, good: 0, off: 0, quiet: null, buf: {}, muted: store.get('mute', false), song: null, want: null, next: null, last: {}, busy: {},
   no: {}, ticks: 0, still: 0, ct: -1, made: 0, tries: 0, dead: 0, // no: how often a sound failed to load. still: seconds in which the engine says it runs but does not move
   init() {
     try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback' } catch {} // like a video: heard on an iPhone even when its silent switch is on
-    if (this.ac && this.ac.state !== 'running' && ++this.tries > 6) this.dead = 1;
+    this.hush(); { const n = performance.now(); if (this.ac && this.ac.state !== 'running' && n - this.tryAt > 700) { this.tryAt = n; if (++this.tries > 4) this.dead = 1 } } // one tap is several events, and with AirPods the engine takes a second to start: that is not dead yet
     if (this.ac && this.made < 6 && (this.dead || this.ac.state === 'closed')) { try { this.ac.close?.()?.catch?.(() => {}) } catch {} this.ac = this.song = null; this.last = {} } // some phones never wake their engine up again: a new one, with the sounds that are already here
     if (this.ac) { this.ac.resume?.()?.catch?.(() => {}); return }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     this.ac = new A; this.made++; this.dead = this.still = this.tries = 0; this.ct = -1; this.out = this.ac.createGain(); this.out.gain.value = this.muted ? 0 : 1; this.out.connect(this.ac.destination);
     this.mus = this.ac.createGain(); this.mus.gain.value = .5; this.mus.connect(this.out);
-    for (const n of ['title', ...TONES]) this.get(n); if (this.want) this.music(this.want, 1);
+    this.ac.resume?.()?.catch?.(() => {}); for (const n of ['title', ...TONES]) this.get(n); if (this.want) this.music(this.want, 1);
   },
+  hush() { // iPads with an older system mute a game in silent mode, but not a page with an ordinary player: so one plays silence
+    if (!APPLE || document.hidden) return; try { if (navigator.audioSession?.type === 'playback') return } catch {}
+    if (!this.quiet) { const n = 4000, d = new DataView(new ArrayBuffer(44 + n)), w = (p, s) => { for (let i = 0; i < s.length; i++) d.setUint8(p + i, s.charCodeAt(i)) }; w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); for (let i = 0; i < n; i++) d.setUint8(44 + i, 128); const q = this.quiet = document.createElement('audio'); q.src = URL.createObjectURL(new Blob([d.buffer], { type: 'audio/wav' })); q.loop = true; q.setAttribute('playsinline', ''); q.setAttribute('x-webkit-airplay', 'deny'); q.disableRemotePlayback = true; q.preload = 'auto' }
+    if (this.quiet.paused) this.quiet.play()?.catch?.(() => {});
+  },
+  anew() { this.made = 0; this.dead = 1; this.off = 0; this.init() }, // a new engine, with the sounds that are already here
   get(n) {
     if (!this.ac || this.buf[n] || this.busy[n]) return; this.busy[n] = 1;
     fetch(`audio/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(b => new Promise((o, x) => this.ac.decodeAudioData(b, o, x))).then(b => { if (LONG.test(n) && n !== this.next && n !== this.want) return; this.buf[n] = b; if (this.want === n) this.music(n, 1) }).catch(() => { this.no[n] = (this.no[n] || 0) + 1; if (this.want === n && mode === 'album') { this.want = null; tracks('That song did not load. Try again.') } }).finally(() => { delete this.busy[n] });
@@ -128,16 +135,17 @@ const Snd = { ac: null, buf: {}, muted: store.get('mute', false), song: null, wa
     if (b.lp) return b.lp; const d = b.getChannelData(0), w = b.sampleRate / 10 | 0, r = []; for (let i = 0; i + w <= d.length; i += w) { let q = 0; for (let j = i; j < i + w; j += 8) q += d[j] * d[j]; r.push(q) } const m = [...r].sort((x, y) => x - y)[r.length >> 1] * .2; let e = r.length - 1, a = 0; while (e > r.length * .9 && r[e] < m) e--; while (a < 10 && r[a] < m * .2) a++; return b.lp = [a / 10, (e + 1) / 10];
   },
   keep() { // looks every second: if the song should be playing and is not, start it again
+    { const on = this.ac && !document.hidden && navigator.userActivation?.hasBeenActive !== false && !this.muted && this.ticks > 3 && (this.ac.state !== 'running' || this.dead), was = this.off > 3; this.off = on ? this.off + 1 : 0; if (this.off > 3 !== was) { const t = $('tmute'); t.classList.toggle('off', this.off > 3 || this.muted); t.querySelector('span').textContent = this.off > 3 ? 'Tap for sound' : 'Sound is off' } }
     const a = this.ac, n = this.want; this.ticks++; if (!a || document.hidden) { this.still = 0; return }
     for (const k of TONES) if (!this.buf[k] && !this.busy[k] && this.ticks % (2 << min(5, this.no[k] || 0)) === 0) this.get(k); // a sound that did not load is asked for again, less and less often
-    if (navigator.userActivation?.hasBeenActive === false) return; if (a.state === 'running') { this.tries = 0; this.still = a.currentTime === this.ct ? this.still + 1 : 0; this.ct = a.currentTime; if (this.still > 2) this.dead = 1 } else { this.still = 0; a.resume?.()?.catch?.(() => {}) }
+    if (navigator.userActivation?.hasBeenActive === false) return; if (a.state === 'running') { this.tries = 0; this.still = a.currentTime === this.ct ? this.still + 1 : 0; this.ct = a.currentTime; this.good = this.still ? 0 : this.good + 1; if (this.good > 5) this.made = 1; if (this.still > 2) this.dead = 1 } else { this.still = this.good = 0; a.resume?.()?.catch?.(() => {}) }
     if (!n) return; if (!this.song) this.buf[n] ? this.music(n, 1) : this.get(n);
   },
   duck(on) { if (this.mus) this.mus.gain.value = on ? .16 : .5 },
-  mute(m) { this.muted = m; store.set('mute', m); if (this.ac) this.out.gain.value = m ? 0 : 1; for (const i of ['bmute', 'tmute']) $(i).classList.toggle('off', m); $('tmute').setAttribute('aria-label', m ? 'Sound is off. Turn it on' : 'Sound is on. Turn it off') },
+  mute(m) { if (this.off > 3) { this.anew(); m = false } else if (!m && this.muted && APPLE && this.ac) { this.muted = m; this.anew() } this.muted = m; $('tmute').querySelector('span').textContent = 'Sound is off'; store.set('mute', m); if (this.ac) this.out.gain.value = m ? 0 : 1; for (const i of ['bmute', 'tmute']) $(i).classList.toggle('off', m); $('tmute').setAttribute('aria-label', m ? 'Sound is off. Turn it on' : 'Sound is on. Turn it off') },
 };
 
-setInterval(() => Snd.keep(), 1000);
+setInterval(() => Snd.keep(), 1000); document.addEventListener('visibilitychange', () => { if (document.hidden) Snd.quiet?.pause() });
 
 // ---------- state ----------
 let mode = 'title', T = 0, cam = 0, roll = 1, stage = 0, skin = clamp(store.get('skin', 0), 0, SKINS.length - 1), st = 0, next = 0, phase = 'run', boss = null, score = 0, combo = 0, comboT = 0, kills = 0, shake = 0, stop = 0, cut = null, flash = 0, held = false, clicks = 0, touch = false, dropIn = 6, tuto = 0, endT = 0, shots = 0, heliT = 9, beams = 0, seenTalk = {};
@@ -531,7 +539,7 @@ const pose = () => P.dead || P.ow > 0 ? 11 : P.hop > 0 ? (P.up ? (P.hop > P.hd *
 // ---------- flow ----------
 function reset() { boss = null; segs = []; decor = []; foes = []; bul = []; eb = []; fx = []; parts = []; items = []; tel = []; acts = []; ghosts = []; words = []; helis = []; bolts = []; saws = []; dec = []; for (const k in B) B[k] = 0; cut = null; nextSkill = null; imp = null; combo = 0; stop = 0; roll = 1; cam = 0; made = [140, 60, -100]; clicks = 0; held = false; P.dead = 0; P.hop = 0; P.shield = 0; P.ow = 0; P.ev = P.er = P.tap = P.leap = 0; P.lane = P.want = 2 }
 // ---------- a newer version is out: refresh once, on the way out of a stage or between two, never during one ----------
-const VER = '3309e6e8097e'; let newer = '', verAt = 0;
+const VER = '542614d0e648'; let newer = '', verAt = 0;
 const verAsk = () => { if (!CLOUD || newer || Date.now() - verAt < 60000) return; verAt = Date.now(); fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = t.trim(); let was = ''; try { was = sessionStorage.getItem('shall-upd') } catch { was = t } if (/^[0-9a-f]{12}$/.test(t) && t !== VER && was !== t) newer = t }).catch(() => {}) };
 function renew(s) { if (!newer) return false; try { sessionStorage.setItem('shall-upd', newer); if (s != null) sessionStorage.setItem('shall-go', s) } catch { return false } newer = ''; location.reload(); return true }
 // tells the server where the player is, about once a minute while the page is looked at. Only the owner of the game sees it
@@ -1752,7 +1760,7 @@ function weekly() {
 function paintWeekly() {
   const open = wkOpen(WEEK), own = mine(); $('weekly').classList.toggle('shut', !open); if (!open) $('wabout').innerHTML = `${WEEK.name}'s week is over. This is the final ladder. <b>The next boss is on the way.</b>`; $('wcards').innerHTML = CARDS.filter(c => c.wk === WEEK.id).map(c => `<i class="${c.r}${own[c.id] ? '' : ' no'}" style="background-image:url(art/cards/${c.id}_s.webp)"></i>`).join('') + (open ? `<p>Each win: a Shall card, plus a bonus chance for one of his. Legendary ${WEEK.drop.legendary}%, Ultra ${WEEK.drop.ultra}%. <b>He leaves in ${wkLeft(WEEK)}</b></p>` : '<p>His cards are gone. Yours stay yours.</p>');
   const m = wkMine(), k = SKINS[skin]; $('wskin').textContent = k.n; { const h = HELP[AS.id], b = $('wsup'); b.hidden = !h || !open; if (h) { b.dataset.s = h.s; b.querySelector('i').style.backgroundImage = `url(${asFace(h)})`; b.classList.toggle('pet', !!h.pet); b.querySelector('b').textContent = h.n; b.querySelector('u').textContent = '★'.repeat(h.s); b.querySelector('span').textContent = h.d } } document.body.style.setProperty('--sk', `rgb(${k.c})`); $('wname').value = store.get('name', ''); [...$('wskins').children].forEach((b, i) => { b.classList.toggle('on', i === skin); b.setAttribute('aria-pressed', i === skin) });
-  $('wbest').innerHTML = m.tries ? `Your best <b>${m.best.toLocaleString('en')}</b>${m.won ? ', boss beaten' : ''}` : ''; $('wrun').innerHTML = wkRun ? `${wkRun.w ? 'You beat him!' : 'Last run'} <b>${wkRun.s.toLocaleString('en')}</b>${wkRun.w && bonus ? `<small>Includes ${bonus.hearts.toLocaleString('en')} for hearts left and ${bonus.time.toLocaleString('en')} for speed</small>` : ''}` : ''; $('wrun').hidden = !wkRun; $('wshare').hidden = !(wkRun?.s || m.best); wkRows();
+  wtipPaint(); $('wbest').innerHTML = m.tries ? `Your best <b>${m.best.toLocaleString('en')}</b>${m.won ? ', boss beaten' : ''}` : ''; $('wrun').innerHTML = wkRun ? `${wkRun.w ? 'You beat him!' : 'Last run'} <b>${wkRun.s.toLocaleString('en')}</b>${wkRun.w && bonus ? `<small>Includes ${bonus.hearts.toLocaleString('en')} for hearts left and ${bonus.time.toLocaleString('en')} for speed</small>` : ''}` : ''; $('wrun').hidden = !wkRun; $('wshare').hidden = !(wkRun?.s || m.best); wkRows();
 }
 const wkSay = r => ({ end: r.w ? 'boss' : 'down', boss: r.b ?? WEEK.boss, place: WEEK.en, score: r.s, level: 'Maniac', hard: 'Maniac', skin: r.k ?? skin, week: 1, bg: WK });
 function wkRows() {
@@ -2237,6 +2245,11 @@ const TIPS = { 0: [['kaleb', 'Three levels full. Nine bolts. Easy maths.'], ['ma
 function tipPaint() { const L = TIPS[selStage], b = $('tipb'), box = $('tips'); b.hidden = !L; box.hidden = true; b.setAttribute('aria-expanded', 'false'); if (!L) return; const have = friends();
   box.innerHTML = `<h3>Who helps here?</h3>` + L.map(([id, why]) => { const h = HELP[id]; return `<button data-h="${id}" ${have.includes(id) ? '' : 'disabled'}><img src="art/face_${h.who}.webp" alt=""><span><b>${h.n}</b> <i class="s${h.s}">${'★'.repeat(h.s)}</i><small>${why}</small></span><em>${AS.id === id ? 'With me' : have.includes(id) ? 'Take' : id === 'remi' ? 'In my gift box' : 'In the machine'}</em></button>` }).join('');
   for (const q of box.querySelectorAll('button')) q.onclick = () => { store.set('assist', AS.id = q.dataset.h); Snd.play('power', .5, 1.2); paintSup(); tipPaint(); tipShow(true) } }
+const WTIPS = { aday: [['math', 'It’s a long concert. Two full skills make it shorter.']] };
+function wtipPaint() { const L = wkOpen(WEEK) && WTIPS[WEEK.id], box = $('wtips'), have = friends(); $('wtipb').hidden = !L; if (!L) { box.hidden = true; return }
+  box.innerHTML = `<h3>How do I beat him?</h3><p><b>The piano first.</b> Save my skills for him.</p><p><b>He’s four movements long.</b> A new trick at every quarter of his health.</p><h3>Who helps?</h3>` + L.map(([id, why]) => { const h = HELP[id]; return `<button data-h="${id}" ${have.includes(id) ? '' : 'disabled'}><img src="art/face_${h.who}.webp" alt=""><span><b>${h.n}</b> <i class="s${h.s}">${'★'.repeat(h.s)}</i><small>${why}</small></span><em>${AS.id === id ? 'With me' : have.includes(id) ? 'Take' : 'In the machine'}</em></button>` }).join('');
+  for (const q of box.querySelectorAll('button')) q.onclick = () => { store.set('assist', AS.id = q.dataset.h); Snd.play('power', .5, 1.2); paintWeekly() } }
+const wtipShow = on => { $('wtips').hidden = !on; $('wtipb').setAttribute('aria-expanded', !!on) }; tap('wtipb', () => { Snd.play('click', .4); wtipShow($('wtips').hidden) }); addEventListener('pointerdown', e => { if (!$('wtips').hidden && !e.target.closest('#wtips,#wtipb')) wtipShow(false) });
 function tipShow(on) { $('tips').hidden = !on; $('tipb').setAttribute('aria-expanded', !!on) }
 tap('tipb', () => { Snd.play('click', .4); tipShow($('tips').hidden) });
 addEventListener('pointerdown', e => { if (!$('tips').hidden && !e.target.closest('#tips,#tipb')) tipShow(false) });
