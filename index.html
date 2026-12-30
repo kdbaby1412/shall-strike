@@ -457,6 +457,10 @@ dialog#soon{width:min(1080px,100vw)}#soon>p{margin:0 0 6px}#soonl h3{font:400 22
 @media(max-width:860px) and (orientation:portrait){#machine #m-fr{position:absolute;right:0;bottom:calc(100% + 66px);min-height:44px;padding:9px 16px;font-size:16px}}
 @media(max-width:600px){#pals li{grid-template-columns:96px minmax(0,1fr)}#pals .no{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-height:460px) and (orientation:landscape){#machine #m-fr{font-size:15px}}</style>
+<style>/* the next weekly boss */
+#wnext{display:grid;grid-template-columns:92px minmax(0,1fr) auto;align-items:center;gap:14px;padding:0 16px 0 0;min-height:58px;max-width:560px;width:100%;flex:none;text-align:left;color:#fff;background:#0c4a37;border:2px solid #46f0a0;font:inherit;cursor:pointer;overflow:hidden}#wnext[hidden]{display:none}#wnext img{width:92px;height:58px;object-fit:cover;object-position:52% 42%;display:block}#wnext b{display:block;font:400 20px/1.1 var(--big)}#wnext small{display:block;font-size:15px;color:#c9f5de;margin-top:3px}#wnext em{font-style:normal;font-weight:700;font-size:17px;color:#ffd34d;white-space:nowrap}#wnext:hover{background:#12664c}#wnext:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+@media(max-width:480px){#wnext{grid-template-columns:70px minmax(0,1fr) auto;gap:10px;padding-right:10px}#wnext img{width:70px}#wnext b{font-size:17px}#wnext small{font-size:13.5px}#wnext em{font-size:15px}}
+@media(max-height:460px) and (orientation:landscape){#wnext{min-height:44px}#wnext img{height:44px}#wnext b{font-size:16px}#wnext small{font-size:13px;margin:1px 0 0}}</style>
 </head>
 <body>
 <div id="game"><canvas id="c" aria-label="Shall Strike game screen"></canvas></div>
@@ -536,7 +540,7 @@ dialog#soon{width:min(1080px,100vw)}#soon>p{margin:0 0 6px}#soonl h3{font:400 22
   <div id="wart"><img src="art/weekly/cover.webp" alt="AdayASMR, a young man with glasses and headphones, playing a black grand piano while golden notes fly around him"><div><p class="tag">Weekly Boss</p><h2>AdayASMR</h2><p>The Midnight Conductor</p></div></div>
   <div id="winfo">
     <p id="wabout">One level: <b>Maniac</b>, points ×2. First the piano, then him. Every run counts, even the sad ones.</p>
-    <div id="wcards"></div>
+    <button id="wnext"><img src="art/weekly/lily.webp" alt=""><span><b>Next: Lily</b><small></small></span><em>▶ Trailer</em></button><div id="wcards"></div>
     <div id="wrun" hidden></div>
     <div><p id="wskin"></p><div id="wskins" role="group" aria-label="Choose an outfit"></div></div>
     <div id="wsrow"><button id="wsup" aria-label="Change who comes with me"><i><kbd data-k="2">S</kbd></i><b></b><u></u><span></span><em>Change</em></button><button id="wtipb" type="button" aria-label="How do I beat him, and who helps?" aria-expanded="false">?</button><div id="wtips" hidden></div></div><div class="row"><button class="go" id="wgo">Fight</button><button class="go alt" id="wshare" hidden>Share score</button><button class="go alt" id="wintro">Watch intro again</button><button class="go alt" id="wbackt">Back</button></div>

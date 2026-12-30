@@ -37,7 +37,7 @@ async function score(req, db) {
 
 // The weekly boss: one row per player with the best score, and whether they ever beat him. Runs that were lost count too.
 // Until when each boss takes scores (the same date as `ends` in story.js). Keep the old ones: their rows stay as the final ladders
-const WENDS = { aday: '2027-01-04T17:06:00Z' }, over = b => !WENDS[b] || Date.now() > Date.parse(WENDS[b]) + 36e5; // an hour more for runs that began in time
+const WENDS = { lily: '2027-01-11T17:06:00Z', aday: '2027-01-04T17:06:00Z' }, over = b => !WENDS[b] || Date.now() > Date.parse(WENDS[b]) + 36e5; // an hour more for runs that began in time
 const WMAX = 900000; // a full weekly run is worth far more than a stage
 let ready2 = null;
 const table2 = db => ready2 ??= db.batch([
@@ -264,9 +264,14 @@ async function film(req, url, env) {
   h.set('content-range', `bytes ${a}-${z}/${n}`); h.set('content-length', String(z - a + 1)); return new Response(req.method === 'HEAD' ? null : b.slice(a, z + 1), { status: 206, headers: h });
 }
 
+// The next weekly boss waits in the folder next/. From this moment on its files are served in place of the old ones, all by itself.
+const TURN = Date.parse('2027-01-04T17:06:00Z'), NEW = new Set(['/', '/art/10_bg.webp', '/art/10_deck.webp', '/art/it_dheart.webp', '/art/meta.js', '/cards.js', '/game.js', '/guide.js', '/helpers.js', '/scene.js', '/story.js', '/ultra.js', '/version.txt']);
+const turned = env => Date.now() >= (env.TURN_AT ? Number(env.TURN_AT) : TURN);
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname;
+    if (p.startsWith('/next/')) return new Response('Not yet.', { status: 404 });
+    if (NEW.has(p) && turned(env)) { const u = new URL(url); u.pathname = '/next' + p; return env.ASSETS.fetch(new Request(u, req)) }
     if (p === '/ladder.js') return new Response(`window.LADDER = ${JSON.stringify(url.origin + '/api')};\n`, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' } });
     if (p.endsWith('.mp4')) return film(req, url, env);
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(req);
