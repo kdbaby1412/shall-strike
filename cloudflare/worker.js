@@ -192,6 +192,8 @@ async function wallet(req, url, env) {
   if (b.op === 'draw') return done(await change(db, b.pid, w => W.draw(w, now, rnd, [1, 2, ...W.WEEKLY].includes(b.all) ? b.all : 0, ['tabs', 'ticket'].includes(b.five) ? b.five : '')));
   if (b.op === 'win') return done(await change(db, b.pid, w => W.win(w, b.id, b.lvl, now)));
   if (b.op === 'lose') return done(await change(db, b.pid, w => W.lose(w, b.id, b.lvl, b.far, now)));
+  if (b.op === 'quest') return done(await change(db, b.pid, w => W.quest(w, b.i, b.d, now)));
+  if (b.op === 'week') return done(await change(db, b.pid, w => W.week(w, b.i, b.d, now)));
   if (b.op === 'scrap') return done(await change(db, b.pid, w => W.scrap(w, b.list, now)));
   if (b.op === 'box') { // opens one gift box: the box is marked and its content paid in one step, so it can never pay twice
     if (!whole(b.id, 1, 1e12)) return priv({ error: 'fields' }, 400); const g = await db.prepare('SELECT * FROM gifts WHERE id = ?1 AND pid = ?2 AND box = 1 AND seen IS NULL').bind(b.id, b.pid).first(); if (!g) return done({ ...await purse(db, b.pid).then(r => ({ w: JSON.parse(r.data), code: r.code })), error: 'gone' });
