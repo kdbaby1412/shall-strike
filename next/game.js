@@ -571,7 +571,7 @@ const pose = () => { const K = SKINS[skin], ow = P.dead ? .05 : .45 - P.ow; if (
 // ---------- flow ----------
 function reset() { mate2 = null; starA = []; starN = 0; boss = null; segs = []; decor = []; foes = []; bul = []; eb = []; fx = []; parts = []; items = []; tel = []; acts = []; ghosts = []; words = []; helis = []; bolts = []; saws = []; dec = []; for (const k in B) B[k] = 0; cut = null; nextSkill = null; imp = null; combo = 0; stop = 0; roll = 1; cam = 0; made = [140, 60, -100]; clicks = 0; held = false; P.dead = 0; P.hop = 0; P.shield = 0; P.ow = 0; P.ev = P.er = P.tap = P.leap = 0; P.lane = P.want = 2 }
 // ---------- a newer version is out: refresh once, on the way out of a stage or between two, never during one ----------
-const VER = 'd87c54fecd61'; let newer = '', verAt = 0;
+const VER = '9179d3f0da24'; let newer = '', verAt = 0;
 const verAsk = () => { if (!CLOUD || newer || Date.now() - verAt < 60000) return; verAt = Date.now(); fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = t.trim(); let was = ''; try { was = sessionStorage.getItem('shall-upd') } catch { was = t } if (/^[0-9a-f]{12}$/.test(t) && t !== VER && was !== t) newer = t }).catch(() => {}) };
 function renew(s) { if (!newer) return false; try { sessionStorage.setItem('shall-upd', newer); if (s != null) sessionStorage.setItem('shall-go', s) } catch { return false } newer = ''; location.reload(); return true }
 // tells the server where the player is, about once a minute while the page is looked at. Only the owner of the game sees it
@@ -2721,11 +2721,18 @@ function tPaint() {
 }
 function tUse(o) { if (mBusy) return; Snd.play('power', .6, 1.2); $('tix').close(); mDraw(o) }
 function tOpen() { if (mBusy || !tCount()) return; Snd.play('click', .5); tPick = null; tPaint(); $('tix').showModal(); $('tix').scrollTop = 0 }
+// a friend with 4 stars comes out of the machine with a film of their own. The name appears with the blow. art/cs/gold.mp4, if it is there, goes first
+const GOLD4 = 'gcan', DUO = { twins: ['sora', 'shin'], party: ['fuzzy', 'meru'] }, sumIds = h => [GOLD4, ...(DUO[h.id] || [h.who])].filter(i => FILMS.has(i));
+const sumGet = hs => { const L = hs.filter(h => h?.s > 3).flatMap(sumIds); if (L.length) cineGet(L) };
+async function summon(h, plain) { // plain: the golden machine has been shown already
+  if (!(h?.s > 3) || !cineOn) return; const L = sumIds(h).filter(i => !(plain && i === GOLD4)), w = ms => new Promise(r => setTimeout(r, ms));
+  for (const [n, id] of L.entries()) { for (let i = 0; i < 50 && CINE[id] && !CINE[id].url; i++) await w(60); if (mode !== 'machine') return; const last = n === L.length - 1; cinePlay({ en: last ? h.n : '', jp: last ? '★★★★' : '' }, id, 'sum-' + h.id + id); while (cineNow) await w(40) }
+}
 async function mDraw(n) { // n: 1 for five cans at once, or a ticket: { op, id }
   const tk = n?.op ? n : null; const five = n === 1 ? fivePay() : ''; if (mBusy || mode !== 'machine') return; if (tk ? !tCount() : n === 1 ? !five : !freeNow() && (wv?.tabs || 0) < TABS.cost) return; mBusy = 1; mSay(''); $('m-f5').hidden = $('m-res').hidden = $('m-side').hidden = $('m-head').hidden = true; $('m-skip').hidden = false; $('m-skip').focus({ preventScroll: true }); Snd.duck(true);
   try {
     const ask = (tk ? wal(tk.op, tk) : wal('draw', { all: mCur().k, ...(five ? { five } : {}) })).catch(e => ({ error: e || 1 })), run = film1(), r = await Promise.race([ask, run.then(() => ask)]); if (r.error) { mVid?.(true); mSay(r.error === 'tabs' ? 'Not enough tabs.' : r.error === 'ticket' ? 'That ticket is already used.' : r.error === 'have' ? 'That one is with me already. The ticket is still here.' : r.error === 'left' ? 'Too late. That poster is gone. Nothing was taken.' : 'The machine needs internet. Nothing was taken.'); if (r.error !== 'tabs') walSoon(1500); return mHome() }
-    if (r.list) { r.list.forEach(x => new Image().src = `art/m/f_${x.id}.webp`); await run; if (mode === 'machine') { MG.idle(); mFive(r.list) } return } const h = HELP[r.id]; mShown = r; const cut = await run; if (mode !== 'machine') return; await MG.load('f_' + h.id); const p = MG.play(h, r.isNew, { from: 3.28, white: 1 }); await new Promise(q => requestAnimationFrame(q)); $('m-vid').hidden = true; if (cut) MG.skip(); await p; $('m-again')?.focus({ preventScroll: true });
+    sumGet((r.list || [r]).map(x => HELP[x.id])); if (r.list) { r.list.forEach(x => new Image().src = `art/m/f_${x.id}.webp`); await run; for (const [i, x] of r.list.filter(x => HELP[x.id].s > 3).slice(0, 2).entries()) await summon(HELP[x.id], i); if (mode === 'machine') { MG.idle(); mFive(r.list) } return } const h = HELP[r.id]; mShown = r; const cut = await run; if (mode !== 'machine') return; MG.idle(); await summon(h); if (mode !== 'machine') return; await MG.load('f_' + h.id); const p = MG.play(h, r.isNew, { from: 3.28, white: 1 }); await new Promise(q => requestAnimationFrame(q)); $('m-vid').hidden = true; if (cut) MG.skip(); await p; $('m-again')?.focus({ preventScroll: true });
   } finally { mBusy = 0; $('m-vid').hidden = true; Snd.duck(false) }
 }
 // five cans at once: they drop in a row and open one after the other. A tap opens the rest
@@ -2815,7 +2822,7 @@ WSHOT.evbomb = b => pic('ev_bomb', 0, 0, 24, { rot: -b.t * 9 });
 
 // ---------- cut scenes: a short anime film over the fight, which stands still meanwhile. Shall's big skill once a stage, a boss's last skill every time: whole at first, later only its end ----------
 // Films load beside the game. One that is not there in time is simply left out, and the drawn cut-in comes instead
-const FILMS = new Set(["aday", "aden", "aria", "aur", "bubba", "caos", "dok", "dok2", "dra", "dra2", "evilos", "fuzzy", "genie", "gent", "gold", "ingil", "james", "joseph", "kaleb", "lily", "main", "masaru", "math", "meru", "moka", "nyx", "petros", "prin", "rael", "sh_academy", "sh_dragon", "sh_neon", "sh_pirate", "sh_saw", "sh_sorc", "shin", "sora", "spada", "storm", "yuna"]), CINE = {}, cineSeen = new Set; let cineOn = store.get('cine2', calm && !matchMedia('(pointer:coarse)').matches && !navigator.maxTouchPoints ? 0 : 1), cineNow = null; // phones and tablets always start with films on
+const FILMS = new Set(["gcan", "aday", "aden", "aria", "aur", "bubba", "caos", "dok", "dok2", "dra", "dra2", "evilos", "fuzzy", "genie", "gent", "gold", "ingil", "james", "joseph", "kaleb", "lily", "main", "masaru", "math", "meru", "moka", "nyx", "petros", "prin", "rael", "sh_academy", "sh_dragon", "sh_neon", "sh_pirate", "sh_saw", "sh_sorc", "shin", "sora", "spada", "storm", "yuna"]), CINE = {}, cineSeen = new Set; let cineOn = store.get('cine2', calm && !matchMedia('(pointer:coarse)').matches && !navigator.maxTouchPoints ? 0 : 1), cineNow = null; // phones and tablets always start with films on
 function cineGet(ids) {
   if (!cineOn) ids = []; ids = ids.filter(i => FILMS.has(i));
   for (const i in CINE) if (!ids.includes(i) && cineNow?.id !== i) { if (CINE[i].url) URL.revokeObjectURL(CINE[i].url); delete CINE[i]; delete Snd.buf['cs_' + i] }
