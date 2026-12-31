@@ -498,7 +498,7 @@ function skill(i) {
   if (cut && mode === 'play' && !P.dead && !(cut.me && cut.i === i)) { nextSkill = i; return }
   if (mode !== 'play' || ch[i] < 1 || P.dead || cut || phase === 'clear') return;
   did('skill'); if (!(B.ink > 0)) ch[i]--; if (ch[i] < 1) cds[i] = CD[i] * (M.refill || 1); const k = SKINS[skin][i ? 'e' : 'q']; Snd.play(i ? 'slow' : 'power', .6); if (tuto < 9) $('hint').textContent = '';
-  ghosts = []; cut = { me: 1, i, t: 0, en: k[0], jp: k[1], go: () => cast(skin, i) }; if (cineOn && cineSeen.has('me' + i + stage)) { cut.d = .03; say(PX + 46, P.y - 88, k[0], '#ffe28a', 19) } else cinePlay(cut, (i ? 'e_' : 'sh_') + SKINS[skin].id, 'me' + i + stage);
+  ghosts = []; cut = { me: 1, i, t: 0, en: k[0], jp: k[1], go: () => cast(skin, i) }; if (!cineSeen.has('me' + i + stage)) cinePlay(cut, (i ? 'e_' : 'sh_') + SKINS[skin].id, 'me' + i + stage);
 }
 const foesNow = () => foes.filter(e => !e.gone && !e.dying && e.x < W + 30), mid = e => e.fly ? e.y : e.y - e.h / 2;
 // Academy Shall's two skills. beam: damage of Crimson Beam to a boss and to monsters, slow: how much harder she hits while Shadow Step slows time
@@ -571,7 +571,7 @@ const pose = () => { const K = SKINS[skin], ow = P.dead ? .05 : .45 - P.ow; if (
 // ---------- flow ----------
 function reset() { mate2 = null; starA = []; starN = 0; boss = null; segs = []; decor = []; foes = []; bul = []; eb = []; fx = []; parts = []; items = []; tel = []; acts = []; ghosts = []; words = []; helis = []; bolts = []; saws = []; dec = []; for (const k in B) B[k] = 0; cut = null; nextSkill = null; imp = null; combo = 0; stop = 0; roll = 1; cam = 0; made = [140, 60, -100]; clicks = 0; held = false; P.dead = 0; P.hop = 0; P.shield = 0; P.ow = 0; P.ev = P.er = P.tap = P.leap = 0; P.lane = P.want = 2 }
 // ---------- a newer version is out: refresh once, on the way out of a stage or between two, never during one ----------
-const VER = '6a372c06e84d'; let newer = '', verAt = 0;
+const VER = '4ad430e868a1'; let newer = '', verAt = 0;
 const verAsk = () => { if (!CLOUD || newer || Date.now() - verAt < 60000) return; verAt = Date.now(); fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = t.trim(); let was = ''; try { was = sessionStorage.getItem('shall-upd') } catch { was = t } if (/^[0-9a-f]{12}$/.test(t) && t !== VER && was !== t) newer = t }).catch(() => {}) };
 function renew(s) { if (!newer) return false; try { sessionStorage.setItem('shall-upd', newer); if (s != null) sessionStorage.setItem('shall-go', s) } catch { return false } newer = ''; location.reload(); return true }
 // tells the server where the player is, about once a minute while the page is looked at. Only the owner of the game sees it
@@ -2654,7 +2654,7 @@ OMEN.evz = t => { if (t.ev === 'train') evLane(t.y, () => train(lanes[t.y], PX -
 DEC.evcrash = (f, q, b) => evLane(lanes.indexOf(f.y) < 0 ? 2 : lanes.indexOf(f.y), G => { const o = clamp(1.25 - q * 1.25, 0, 1), im = has('ev_crash'); if (!im) return; for (let i = 0; i < 4; i++) { const x = PX - 60 + i * (W - PX + 100) * .3, k = ease(b * 7 - i * .3), w = min(230, (G + 6) * im.width / im.height); glow('255,140,50', x, f.y - 24, 80, .6 * o); pic('ev_crash', x, f.y + 3, w, { ay: 1, a: o, sy: .25 + .75 * k, fx: i % 2 }) } });
 WSHOT.evbomb = b => pic('ev_bomb', 0, 0, 24, { rot: -b.t * 9 });
 
-// ---------- cut scenes: a short anime film over the fight, which stands still meanwhile. Both skills of every Shall: the best two seconds, once a stage, after that the skill comes at once. A boss's last skill: three seconds, two when it comes again. Only the machine shows whole films ----------
+// ---------- cut scenes: a short anime film over the fight, which stands still meanwhile. Both skills of every Shall: the best second or two, once a stage, after that the drawn cut-in. A boss's last skill: three seconds, two when it comes again. Only the machine shows whole films ----------
 // Films load beside the game. One that is not there in time is simply left out, and the drawn cut-in comes instead
 const FILMS = new Set(["e_academy", "e_dragon", "e_neon", "e_pirate", "e_sorc", "e_saw", "gcan", "aday", "aden", "aria", "aur", "bubba", "caos", "dok", "dok2", "dra", "dra2", "evilos", "fuzzy", "genie", "gent", "gold", "ingil", "james", "joseph", "kaleb", "lily", "main", "masaru", "math", "meru", "moka", "nyx", "petros", "prin", "rael", "sh_academy", "sh_dragon", "sh_neon", "sh_pirate", "sh_saw", "sh_sorc", "shin", "sora", "spada", "storm", "yuna"]), CINE = {}, cineSeen = new Set; let cineOn = store.get('cine2', calm && !matchMedia('(pointer:coarse)').matches && !navigator.maxTouchPoints ? 0 : 1), cineNow = null; // phones and tablets always start with films on
 // The films wait ready inside their own players, paused on the first picture. The first picture itself is a normal image, so a scene is on the screen in the same moment, and stays as a still if a phone refuses to play films (low power mode)
@@ -2666,7 +2666,8 @@ function cineGet(ids) {
       c.p = was.then(() => { if (c.dead) return; Snd.get('cs_' + i); return fetch(`art/cs/${i}.mp4`).then(r => { if (!r.ok) throw 0; return r.blob() }).then(b => { if (c.dead) return; c.url = URL.createObjectURL(b.type ? b : new Blob([b], { type: 'video/mp4' })); c.v = cinePool().find(v => !v.cs); if (c.v) { c.v.cs = c; cineWarm(c) } }) }).catch(() => { if (CINE[i] === c) delete CINE[i] }) }
     before = CINE[i].p }
 }
-const cineMe = id => /^(sh|e)_/.test(id), cineFrom = (id, key, again) => cineMe(id) ? [2.9, 1, .15] : /^sum-/.test(key) ? again ? [3.15, 1, .1] : [0, 0, 2.9] : again ? [3.15, 1, .1] : [1.7, 2, 1.3]; // where a film starts (seconds), its still picture, when the name comes
+const cineMe = id => /^(sh|e)_/.test(id), cineFrom = (id, key, again) => cineMe(id) ? [{ sh_saw: 3.5, e_saw: 3.95 }[id] || 2.9, 1, .1] : /^sum-/.test(key) ? again ? [3.15, 1, .1] : [0, 0, 2.9] : again ? [3.15, 1, .1] : [1.7, 2, 1.3]; // where a film starts (seconds), its still picture, when the name comes
+const cineTo = id => cineMe(id) ? { sh_saw: 4.6, e_saw: 5 }[id] || 4.75 : 99; // and where it ends, before it is only white
 const cineReady = id => Promise.race([CINE[id]?.p, new Promise(r => setTimeout(r, 6000))]), cineSrc = c => [c.url, `art/cs/${c.id}.mp4`][c.via ? 1 : 0];
 function cineWarm(c) { // loads a film into its player: plays it unseen for a moment and stops it on the picture it will start from
   if (c.dead || c.use) return; const v = c.v; v.muted = v.defaultMuted = true; v.playsInline = true; v.src = cineSrc(c); v.load(); const via = c.via, next = why => { if (c.dead || c.use || c.up || c.via !== via) return; c.why = why; if (!via) { c.via = 1; cineWarm(c) } };
@@ -2679,7 +2680,7 @@ function cinePlay(c, id, key = id) { // c: the cut-in it stands in for
   const go = () => { v.muted = true; if (Math.abs(v.currentTime - me.from) > .2) try { v.currentTime = me.from } catch {} v.play()?.catch(e => { me.why = e.name; if (cineNow === me && !me.on && e.name !== 'AbortError' && !me.two && !f.up) { me.two = 1; f.via = f.via ? 0 : 1; v.src = cineSrc(f); v.load(); go() } }) }; go();
   me.w = setInterval(() => { const n = performance.now(), t = v.currentTime;
     if (!me.on) { if (!v.paused && t > me.from + .01 && v.readyState > 1) { me.on = 1; me.at = n; me.last = t; v.classList.add('on'); Snd.film('cs_' + id, .9, t) } else if (n - me.t0 > (from > 2 ? 700 : 1500) && !me.still) { me.still = 1; $('cine').style.setProperty('--wait', '0s'); $('cine').classList.add('still') } else if (n - me.t0 > (from > 2 ? 1500 : 2900)) cineEnd() }
-    else if (t !== me.last) { me.last = t; me.at = n } else if (n - me.at > 1500) cineEnd() }, 40);
+    else if (t >= cineTo(id)) cineEnd(); else if (t !== me.last) { me.last = t; me.at = n } else if (n - me.at > 1500) cineEnd() }, 40);
 }
 function cineEnd() { const me = cineNow; if (!me) return; cineNow = null; clearInterval(me.w); const f = me.f, v = me.v; v.pause(); $('cine').classList.add('w'); $('cine').classList.remove('run', 'still'); v.classList.remove('on'); Snd.hush(); me.c.film = 0; me.c.t = me.c.d; f.use = 0; f.from = cineFrom(me.id, me.key, 1)[0]; if (me.on) { f.up = 1; try { v.currentTime = f.from } catch {} } else if (!f.up && !f.dead) cineWarm(f);
   const w = me.on ? '' : me.why || f.why || 'slow'; if (store.get('cinewhy', '') !== w) { store.set('cinewhy', w); cineShow() } }
