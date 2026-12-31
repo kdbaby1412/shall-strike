@@ -42,6 +42,11 @@ const CARDS = [
   { id: 'overdrive', r: 'normal', n: "Neon Overdrive", line: "The speed limit was a suggestion.", by: 'OtakuAI Studio' },
   { id: 'encore', r: 'normal', n: "Starfall Encore", line: "She only knows one song. They want it again.", by: 'OtakuAI Studio' },
   { id: 'heist', r: 'normal', n: "Midnight Heist", line: "She will give it back. After the photo.", by: 'OtakuAI Studio' },
+  { id: 'astral', r: 'ultra', n: "Empress of Falling Stars", line: "She made a wish. The stars took it personally.", by: 'OtakuAI Studio' },
+  { id: 'thunder', r: 'legendary', n: "Drums of the Storm God", line: "The neighbours complained. The neighbours are clouds.", by: 'OtakuAI Studio' },
+  { id: 'honey', r: 'rare', n: "Honey Moon", line: "She rented the moon for a nap. The bees came with it.", by: 'OtakuAI Studio' },
+  { id: 'apoth', r: 'rare', n: "Midnight Apothecary", line: "One of these is medicine. One is soda. She labelled neither.", by: 'OtakuAI Studio' },
+  { id: 'cafe', r: 'normal', n: "Extra Shot, Please", line: "She works here now. Nobody hired her.", by: 'OtakuAI Studio' },
   { id: 'winter', r: 'normal', n: "Winter Familiar", line: "Missed the train on purpose.", by: 'OtakuAI Studio' },
   // wk: only from the weekly boss of that name, and only in his week. They have their own place, the Special Collection
   { id: 'dance', r: 'ultra', wk: 'lily', n: "Dance on a String", line: "Everyone in the room is dancing. She only moved a finger.", by: 'OtakuAI Studio' },

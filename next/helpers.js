@@ -20,8 +20,10 @@ window.HELPERS = [
   { id: 'skel', pet: 'skel', s: 1, n: 'Skeleton', sk: 'Bone to Pick', jp: '骨のある奴', c: '255,120,120', d: 'My shots go straight through monsters for 5 seconds.', got: 'He’s mostly bones. It’s all attitude.' },
 ];
 // What the machine sells. One pool runs 14 days, then the next one takes its place. Friends a player has drawn stay theirs for good.
+window.LATER = Date.parse('2027-01-12T18:42:00Z'); // Chapter 3's ten come out of the machine from then on (LATER in wallet.js)
 window.POOLS = [
   { n: 'Shall We Begin?', say: 'Old friends first. Slightly dented. Still cold.', ids: ['dra', 'main', 'math', 'aur', 'kaleb', 'nyx', 'pump', 'ghost', 'book'] },
+  { n: 'Shall Not Graduate', say: 'Ten examiners. One vending machine. Nobody passed.', ids: ['twins', 'party', 'dok2', 'dra2', 'caos', 'joseph', 'bubba', 'gent', 'petros', 'masaru', 'bat', 'wolf', 'skel'] },
 ];
 // Tabs: for a win (Easy, Normal, Hard, Maniac, weekly boss), for a spare card, for one can; chances by stars. The rules themselves are in wallet.js
 window.TABS = { win: [18, 24, 36, 54, 65], lose: [[2, 4], [3, 6], [4, 8], [6, 12], [8, 16]], pity: 50, quest: [10, 15, 20, 15], week: [50, 50, 60, 60, 80], feat: 100, back4: 65, spare: { normal: 10, rare: 15, legendary: 45, ultra: 105 }, cost: 50, up: .8, rate: [0, 63, 30, 5, 2] };
@@ -46,7 +48,9 @@ window.HELPERS.push({ id: 'remi', who: 'remi', s: 3, n: 'Remi Hayate', sk: 'Expr
 window.LIMITED = { lily: { n: 'Shall We Pull Strings?', say: 'Two weeks. No strings attached. One, maybe.', ids: ['lily', 'main', 'math', 'aur', 'nyx', 'kaleb', 'pump', 'ghost', 'book'] }, aday: { n: 'Shall We Dance?', say: 'Two weeks. Then he’s gone, and so is the music.', ids: ['aday', 'main', 'math', 'aur', 'kaleb', 'prin', 'bat', 'wolf', 'skel'] } };
 // the poster that never changes: everybody who can help already, but no weekly boss
 window.ANYONE = { n: 'Shall Take Anyone', say: 'Almost everybody in one machine. No favourites. Officially.', ids: ['dra', 'dok', 'gold', 'evilos', 'main', 'math', 'aur', 'kaleb', 'nyx', 'prin', 'spada', 'rael', 'aden', 'moka', 'storm', 'james', 'aria', 'ingil', 'genie', 'yuna', 'pump', 'ghost', 'book', 'bat', 'wolf', 'skel'] };
+{ const I = ANYONE.ids, N = ['joseph', 'petros', 'bubba', 'caos', 'masaru', 'gent', 'dok2', 'dra2', 'twins', 'party']; Object.defineProperty(ANYONE, 'ids', { get: () => Date.now() < LATER ? I : [...N, ...I] }) } // the new ones join in with their own poster
 window.SOON = [
+  { n: 'Shall Not Graduate', ids: ['twins', 'party', 'dok2', 'dra2', 'caos', 'joseph', 'bubba', 'gent', 'petros', 'masaru'] },
   { n: 'Shall We Continue?', ids: ['dok', 'ingil', 'prin', 'spada', 'bat', 'wolf', 'skel'], free: 2 },
   { n: 'Shall Return It Tomorrow', ids: ['moka', 'gold', 'evilos', 'aden', 'rael', 'storm'], free: 2 },
   { n: 'Shall Miss the Bus', ids: ['yuna', 'aria', 'genie', 'james'], free: 4 },
@@ -56,8 +60,31 @@ window.SOON = [
   gold: 'My shots hit twice as hard for 10 seconds.', evilos: 'Hera runs through all three levels. On fire. Then she does it again.', dok: 'A storm of ravens hits everything. And I get 3 hearts back.', math: 'Both my skills, full again. Then they refill three times as fast for 5 seconds.' };
   for (const h of HELPERS) { if (S[h.id]) h.s = S[h.id]; if (T[h.id]) h.d = T[h.id] } }
 
+// Chapter 3's ten, in the machine from the second pool on (LATER in wallet.js)
+window.HELPERS.push(...[
+  { id: 'twins', who: 'twins', s: 4, n: 'Sora & Shin', sk: 'Fire, Ice and Tea', jp: '氷炎双子', c: '255,160,70', d: 'A phoenix and a tea dragon, one after the other, through everything. Then double damage for 8 seconds.', call: 'Both of you. Yes, bring the cups.', got: 'Two for one. He held the can steady. She shook it.' },
+  { id: 'party', who: 'party', s: 4, n: 'Fuzzy & Meru', sk: 'Nobody Goes Home', jp: '終わらぬ宴', c: '200,140,255', d: 'A swarm of bees and a sleeping star whale. Then everybody parties and forgets to shoot for 5 seconds.', call: 'Party. Five minutes. Not three hundred years.', got: 'He yelled “SURPRISE”. I pulled HIM.' },
+  { id: 'dok2', who: 'dok2', s: 4, n: 'Fisherman Plaque', sk: 'Nurse Shark', jp: '看護鮫', c: '90,255,160', d: 'Three sharks, then the kraken. And I get 3 hearts back.', call: 'Doctor. Bring the shark.', got: 'It smells of fish. And medicine. Mostly fish.' },
+  { id: 'dra2', who: 'dra2', s: 4, n: 'Queen Draconia', sk: 'The Rose Dragon', jp: '薔薇竜', c: '160,255,215', d: 'Her dragon of roses tramples everything. Then a hedge stops every shot for 5 seconds.', call: 'I watered it. Once. Send the dragon.', got: 'There’s a garden in the can. She says don’t touch it.' },
+  { id: 'caos', who: 'caos', s: 4, n: 'Caos Rick', sk: 'Homework Delivery', jp: '宿題返却', c: '255,130,70', d: 'Three huskies, then the big one. Both my skills get a charge and refill three times as fast for 8 seconds.', call: 'Professor. Do the dog thing.', got: 'He handed me my essay. It has bite marks.' },
+  { id: 'joseph', who: 'joseph', s: 3, n: 'Joseph', sk: 'Load-Bearing', jp: '大黒柱', c: '255,200,90', d: 'Three giant pillars crash down on everybody. I get a bubble and a blue potion.', call: 'Something heavy. You choose.', got: 'He fixed the can from the inside. It has a door now.' },
+  { id: 'bubba', who: 'bubba', s: 3, n: 'BubbaAi', sk: 'Raid!', jp: '襲撃レイド', c: '170,255,120', d: 'A badger avalanche rolls over everything. Then chat sends three items, and they all fly to me.', call: 'Tell your chat I said hi. Once.', got: 'She unboxed herself. Live.' },
+  { id: 'gent', who: 'gent', s: 3, n: 'The Gentleman', sk: 'Mind the Elephant', jp: '象にご注意を', c: '255,90,110', d: 'His elephant walks through everybody. A bubble for me, and my flash is always ready for 6 seconds.', call: 'If you’d be so kind. The elephant.', got: 'He tipped the hat before the can hit the floor.' },
+  { id: 'petros', who: 'petros', s: 2, n: 'Petros Sideris', sk: 'One Long Note', jp: '長き一音', c: '120,160,255', d: 'A wave of masks sweeps every shot away. Then their shots fly half as fast for 5 seconds.', call: 'Sing. Or don’t. Just look at them.', got: 'He nodded. For him that’s a speech.' },
+  { id: 'masaru', who: 'masaru', s: 2, n: 'Masaru Yamato', sk: 'Exit, Stage Left', jp: '下手へ退場', c: '110,170,255', d: 'His storm dragon clears the stage. Then the next hit misses me.', call: 'Scene four million and two. Go.', got: 'He says he planned this can. He looked surprised.' },
+].map(h => ({ ...h, from: window.LATER })));
 // what Shall writes about her friends, shown in Achievements under "My Friends"
 window.NOTES = {
+ "twins": "She talks for two. He pours for three. There’s always a cup too many. It’s mine.",
+ "party": "Three hundred years of party and not one chair. Meru sleeps standing. I respect that so much.",
+ "dok2": "Caught one very small fish. Framed it. I pretend it’s bigger every time I visit.",
+ "dra2": "She kept a flower on the desk next to hers for ten years. I used it as a pillow. We’re even. I think.",
+ "caos": "Best teacher I ever had. Ate my homework. Both things are true.",
+ "joseph": "He repairs things nobody broke. My chair hasn’t creaked in ten years. Don’t tell him I noticed.",
+ "bubba": "She filmed me being nice. I’ve seen the clip. Eleven thousand people have seen the clip.",
+ "gent": "No face, great manners. He irons his letters. He ironed mine too.",
+ "petros": "Ten words in ten years. Two of them were my name. I counted.",
+ "masaru": "Rehearses everything. Even “hello”. I say it wrong on purpose. He likes that. He’d never say so.",
  "gold": "He takes the helmet off to eat. We all look away. We all saw the crumbs.",
  "prin": "Her feet hurt. She says royalty doesn’t limp. I carry spare slippers now. Don’t tell her.",
  "nyx": "Same Nyx, new hat. She thinks it’s a disguise. I say howdy and nobody gets hurt.",
