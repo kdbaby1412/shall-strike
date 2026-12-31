@@ -570,7 +570,7 @@ const pose = () => { const K = SKINS[skin], ow = P.dead ? .05 : .45 - P.ow; if (
 // ---------- flow ----------
 function reset() { mate2 = null; starA = []; starN = 0; boss = null; segs = []; decor = []; foes = []; bul = []; eb = []; fx = []; parts = []; items = []; tel = []; acts = []; ghosts = []; words = []; helis = []; bolts = []; saws = []; dec = []; for (const k in B) B[k] = 0; cut = null; nextSkill = null; imp = null; combo = 0; stop = 0; roll = 1; cam = 0; made = [140, 60, -100]; clicks = 0; held = false; P.dead = 0; P.hop = 0; P.shield = 0; P.ow = 0; P.ev = P.er = P.tap = P.leap = 0; P.lane = P.want = 2 }
 // ---------- a newer version is out: refresh once, on the way out of a stage or between two, never during one ----------
-const VER = '46bd33c22665'; let newer = '', verAt = 0;
+const VER = '5065a23b0249'; let newer = '', verAt = 0;
 const verAsk = () => { if (!CLOUD || newer || Date.now() - verAt < 60000) return; verAt = Date.now(); fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = t.trim(); let was = ''; try { was = sessionStorage.getItem('shall-upd') } catch { was = t } if (/^[0-9a-f]{12}$/.test(t) && t !== VER && was !== t) newer = t }).catch(() => {}) };
 function renew(s) { if (!newer) return false; try { sessionStorage.setItem('shall-upd', newer); if (s != null) sessionStorage.setItem('shall-go', s) } catch { return false } newer = ''; location.reload(); return true }
 // tells the server where the player is, about once a minute while the page is looked at. Only the owner of the game sees it
@@ -2780,7 +2780,7 @@ function evStep(dt) {
   if (ev.k === 'thief') { const e = ev.e; if (e.gone) { if (e.hp <= 0) { say(PX + 40, P.y - 84, 'Mine. All mine.', '#ffd34d', 19); add(1500); const o = but(e.lane); drop(e.x, lanes[e.lane] - 26, e.lane, P.hp < 5 ? 'heart' : 'charge'); drop(e.x + 34, lanes[o[0]] - 26, o[0], P.gun < 5 ? 'power' : 'fury'); drop(e.x + 68, lanes[o[1]] - 26, o[1], 'shield') } ev = null; next = 1 } return }
   if ((ev.w -= dt) > 0) return; const sky = ev.k === 'sky', n = sky ? lvl > 2 ? 8 : 6 : lvl > 2 ? 5 : 4;
   if (ev.i >= n) return evEnd();
-  ev.i++; ev.s = clamp(ev.s + pick(ev.s === 1 ? [-1, 1] : ev.s ? [-1] : [1]), 0, 2); ev.w = sky ? lvl > 2 ? 1.12 : 1.25 : lvl > 2 ? 1.75 : 1.95; if (ev.i === n) ev.w = 2.1;
+  fillFloors(); ev.i++; ev.s = clamp(ev.s + pick(ev.s === 1 ? [-1, 1] : ev.s ? [-1] : [1]), 0, 2); ev.w = sky ? lvl > 2 ? 1.12 : 1.25 : lvl > 2 ? 1.75 : 1.95; if (ev.i === n) ev.w = 2.1;
   for (const l of but(ev.s)) { const d = sky ? lvl > 2 ? .92 : 1.02 : lvl > 2 ? 1.08 : 1.2; tel.push({ y: l, t: 0, d, kind: 'evw', ev: ev.k, from: EVB, n: rnd(9), go: () => { for (const f of foes) if (!f.boss && f.lane === l && f.x < W + 40) { f.gone = 1; boom(f.x, mid(f), .6) } kick(sky ? 6 : 4); Snd.play(sky ? 'bigboom' : 'boom', .4, sky ? 1 : .6); tel.push({ y: l, t: 0, d: sky ? .34 : .62, kind: 'evz', ev: sky ? 'sky' : 'train', from: EVB, n: rnd(9) }); if (sky) show1('evcrash', { x: PX, y: lanes[l], n: rnd(9) }, .75) } }) }
   if (!sky) Snd.play('warn', .4, .7);
 }
