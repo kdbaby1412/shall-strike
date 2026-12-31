@@ -137,6 +137,7 @@ const Snd = { ac: null, tryAt: -9e3, good: 0, off: 0, quiet: null, buf: {}, mute
     fetch(`audio/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(b => new Promise((o, x) => this.ac.decodeAudioData(b, o, x))).then(b => { if (LONG.test(n) && n !== this.next && n !== this.want) return; this.buf[n] = b; if (this.want === n) this.music(n, 1) }).catch(() => { this.no[n] = (this.no[n] || 0) + 1; if (this.want === n && mode === 'album' && tab === 'songs') { this.want = null; tracks('That song did not load. Try again.') } }).finally(() => { delete this.busy[n] });
   },
   ready(n) { this.next = n; for (const k in this.buf) if (LONG.test(k) && k !== n && k !== this.want) delete this.buf[k]; this.get(n) }, // boss songs are long, so only one or two stay in memory
+  film(n, v, from) { this.hush(); const b = this.buf[n], a = this.ac; if (!b || !a || this.muted) return; const s = this.fs = a.createBufferSource(), k = a.createGain(); s.buffer = b; k.gain.value = v; s.connect(k).connect(this.out); s.start(0, from || 0) }, hush() { try { this.fs?.stop() } catch {} this.fs = null }, // the sound of a cut scene
   play(n, v = .5, r = 1) {
     const b = this.buf[n], a = this.ac; if (!b || this.muted) return; const t = a.currentTime;
     if (t - (this.last[n] || -1) < .045) return; this.last[n] = t;
@@ -404,7 +405,7 @@ function ultimate(e) {
       if (k === 'c') { for (let i = 0; i < 3; i++) later(e, t + i * .52 * q, () => blow(e, P.lane)); t += 1.95 * q }
     }
     e.sh = t; e.ult = e.ul0 = t + 1.1; e.c = t + 1.5; e.pk = t + 1; e.mv = t + 1.2;
-  } };
+  } }; cinePlay(cut, e.k);
 }
 const heal = (e, q) => { e.hp = min(e.mh, e.hp + e.mh * q); say(e.x, e.y - 110, '+HP', '#9dff6a', 14) };
 const bonk = (e, l, d) => tel.push({ y: l, t: 0, d, kind: 'hammer', c: YE, go: () => { if (e.hp <= 0) return; kick(9); Snd.play('bigboom', .5); say(PX + 44, lanes[l] - 52, 'BONK', '#ffd34d', 26); show1('bonk', { x: PX + 12, y: lanes[l] }, .75); if (P.lane === l && P.hop < P.hd * .5) hurtMe('hammer'); shootAt(PX + 60, lanes[l] - 12, -230, { r: 5, c: YE }) } });
@@ -434,7 +435,7 @@ function bossStep(e, dt) {
   if (e.c < 0) {
     if (M.ult > 1 && e.last && !e.wk && (e.un = (e.un || 0) + 1) % 3 === 0) return ultimate(e);
     let list = moves(e); if (M.ult > 1 && e.last && !e.wk) list = list.filter(Array.isArray); const i = e.m = ((e.m ?? -1) + 1) % list.length, m = list[i]; e.c = ((rage ? 1.55 : 2.05) - .6 * hard()) * grit() - (fury3(e) ? .2 : 0) + (tier() > 7 && !e.wk ? .2 : 0);
-    if (Array.isArray(m)) { e.c += rage ? 3 + .3 * hard() : 1.5 + .3 * hard(); cut = { who: e.k, t: 0, en: m[0], jp: m[1], wk: m[3], d: m[3] ? (e.seen ||= {})[m[3]] ? .85 : 2 : 0, go: () => { if (m[3]) e.seen[m[3]] = 1; e.sh = 1.2; e.nm = 1.5; imp = { t: .09, x: e.x, y: e.y - 44, c: bc(e) }; kick(5); m[2](e, rage) } }; Snd.play('warn', .45, .8); $('hint').textContent = '' } else { e.sh = .6; if (rage) e.c += 1.5; m(e, rage); if (Math.random() < M.pair) later(e, .85, () => { const l = P.lane; line(l, e, .7, () => [230, 270, 310].forEach(v => lob(e, l, v, { r: 5, ...PKG[e.k] }))) }) }
+    if (Array.isArray(m)) { e.c += rage ? 3 + .3 * hard() : 1.5 + .3 * hard(); cut = { who: e.k, t: 0, en: m[0], jp: m[1], wk: m[3], d: m[3] ? (e.seen ||= {})[m[3]] ? .85 : 2 : 0, go: () => { if (m[3]) e.seen[m[3]] = 1; e.sh = 1.2; e.nm = 1.5; imp = { t: .09, x: e.x, y: e.y - 44, c: bc(e) }; kick(5); m[2](e, rage) } }; if (m[3] === 4) cinePlay(cut, e.k); Snd.play('warn', .45, .8); $('hint').textContent = '' } else { e.sh = .6; if (rage) e.c += 1.5; m(e, rage); if (Math.random() < M.pair) later(e, .85, () => { const l = P.lane; line(l, e, .7, () => [230, 270, 310].forEach(v => lob(e, l, v, { r: 5, ...PKG[e.k] }))) }) }
     e.mv = (rage ? .4 : .5) * e.c;
   }
   if ((e.mv = (e.mv ?? 1) - dt) < 0 && !(e.jt > 0) && !tel.some(t => t.from === e)) { e.mv = 99; const o = but(e.lane); { const q = buddy(e), oo = o.filter(l => !q || l !== q.lane); e.lane = Math.random() < .55 && P.lane !== e.lane && oo.includes(P.lane) ? P.lane : pick(oo.length ? oo : o) } e.jy = e.y; e.jt = .45; Snd.play('jump', .2, .7) }
@@ -497,7 +498,7 @@ function skill(i) {
   if (cut && mode === 'play' && !P.dead && !(cut.me && cut.i === i)) { nextSkill = i; return }
   if (mode !== 'play' || ch[i] < 1 || P.dead || cut || phase === 'clear') return;
   did('skill'); if (!(B.ink > 0)) ch[i]--; if (ch[i] < 1) cds[i] = CD[i] * (M.refill || 1); const k = SKINS[skin][i ? 'e' : 'q']; Snd.play(i ? 'slow' : 'power', .6); if (tuto < 9) $('hint').textContent = '';
-  ghosts = []; cut = { me: 1, i, t: 0, en: k[0], jp: k[1], go: () => cast(skin, i) };
+  ghosts = []; cut = { me: 1, i, t: 0, en: k[0], jp: k[1], go: () => cast(skin, i) }; if (!i && !cineSeen.has('me' + stage)) cinePlay(cut, 'sh_' + SKINS[skin].id, 'me' + stage);
 }
 const foesNow = () => foes.filter(e => !e.gone && !e.dying && e.x < W + 30), mid = e => e.fly ? e.y : e.y - e.h / 2;
 // Academy Shall's two skills. beam: damage of Crimson Beam to a boss and to monsters, slow: how much harder she hits while Shadow Step slows time
@@ -570,7 +571,7 @@ const pose = () => { const K = SKINS[skin], ow = P.dead ? .05 : .45 - P.ow; if (
 // ---------- flow ----------
 function reset() { mate2 = null; starA = []; starN = 0; boss = null; segs = []; decor = []; foes = []; bul = []; eb = []; fx = []; parts = []; items = []; tel = []; acts = []; ghosts = []; words = []; helis = []; bolts = []; saws = []; dec = []; for (const k in B) B[k] = 0; cut = null; nextSkill = null; imp = null; combo = 0; stop = 0; roll = 1; cam = 0; made = [140, 60, -100]; clicks = 0; held = false; P.dead = 0; P.hop = 0; P.shield = 0; P.ow = 0; P.ev = P.er = P.tap = P.leap = 0; P.lane = P.want = 2 }
 // ---------- a newer version is out: refresh once, on the way out of a stage or between two, never during one ----------
-const VER = '705ad2f7b4a7'; let newer = '', verAt = 0;
+const VER = '93223a841cdd'; let newer = '', verAt = 0;
 const verAsk = () => { if (!CLOUD || newer || Date.now() - verAt < 60000) return; verAt = Date.now(); fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = t.trim(); let was = ''; try { was = sessionStorage.getItem('shall-upd') } catch { was = t } if (/^[0-9a-f]{12}$/.test(t) && t !== VER && was !== t) newer = t }).catch(() => {}) };
 function renew(s) { if (!newer) return false; try { sessionStorage.setItem('shall-upd', newer); if (s != null) sessionStorage.setItem('shall-go', s) } catch { return false } newer = ''; location.reload(); return true }
 // tells the server where the player is, about once a minute while the page is looked at. Only the owner of the game sees it
@@ -585,7 +586,7 @@ async function begin(s, fresh, atBoss) {
   mode = 'load'; $('load').hidden = false; show(); const bar = $('load').querySelector('i'); bar.style.width = '0';
   const all = [...COMMON, ...skinPics(skin), ...stagePics(s)]; let n = 0;
   try { await Promise.all(all.map(f => load(f).then(() => { bar.style.width = ++n / all.length * 100 + '%' }))) } catch { $('load').querySelector('p').textContent = 'Some pictures did not load. Check your connection.'; $('retry').hidden = false; $('retry').onclick = () => { $('retry').hidden = true; $('load').querySelector('p').textContent = 'Loading'; begin(s, fresh, atBoss) }; return }
-  intact(); await ready(all, s); await letters(); rehearse(); $('load').hidden = true;
+  intact(); await ready(all, s); stage = s; cineGet(cineIds()); await letters(); rehearse(); $('load').hidden = true;
   { const K = SKINS[skin], tx = K.q[1] + K.e[1] + (s === WK ? [...SKILL, ...MOVES.piano, ...FORM2.piano, FORM.piano].filter(Array.isArray).map(m => m[1]).join('') + '第二幕今週の強敵' : [...MOVES[SG(s).boss], ...FORM2[SG(s).boss], ...(SG(s).duo ? [...MOVES[SG(s).duo], ...FORM2[SG(s).duo], FORM[SG(s).duo], ULT[SG(s).duo]] : [])].filter(Array.isArray).map(m => m[1]).join('') + FORM[SG(s).boss][1] + ULT[SG(s).boss][1]) + '第二形態奥義撃破'; document.fonts?.load?.('40px "Dela Gothic One"', tx).catch(() => {}) } // the lettering of this stage, so no sign shows up in a plain font
   stage = s; wk = { mid: atBoss && atBoss !== 'mid' ? 1 : 0 }; phase = 'run'; st = 0; rushed = 0; evPlan(); runT = 0; next = 1.6; heliT = 9; reset(); cds[0] = cds[1] = 0; ch[0] = ch[1] = 1; AS.cd = AS.n = AS.fate = 0; AS.run = null; dropIn = 4;
   base = score; fightT = top3 = 0; if (fresh) { score = base = 0; P.gun = 1 + min(2, s >> 1); kills = 0 } P.hp = 5; P.inv = 1.5; resize(); build(); if (s < 9) stagePics(s + 1).forEach(f => /^b_|^face/.test(f) && load(f).catch(() => {}));
@@ -812,7 +813,7 @@ function dShow() { // called with every change of screen: saves, and tells what 
 }
 const mJoin = (x, y) => { x = obj(x); y = obj(y); const ok = q => typeof q.d === 'string' && /^\d{4}-\d\d-\d\d$/.test(q.d); if (!ok(x) && !ok(y)) return null; if (!ok(x) || ok(y) && y.d > x.d) [x, y] = [y, x]; const c = {}, same = y.d === x.d; for (const k of ['kill', 'item', 'skill', 'near', 'play', 'help', 'boss', 'win', 'fight', 'heart', 'outfit', 'days']) { const n = max(num(obj(x.c)[k], 99999), same ? num(obj(y.c)[k], 99999) : 0); if (n) c[k] = n } return { d: x.d, c, m: num(x.m, 31) | (same ? num(y.m, 31) : 0) } }; // two devices: the better of both
 const note = t => { const e = $('tpity'); e.textContent = e.hidden ? t : `${e.textContent}. ${t}`; e.hidden = false; clearTimeout(tapT2); tapT2 = setTimeout(() => { e.hidden = true }, 4500) };
-function pause(on) { if (on && mode === 'play') { mode = 'pause'; Snd.duck(1); show(); $('resume').focus({ preventScroll: true }) } else if (!on && mode === 'pause') { mode = 'play'; Snd.duck(0); show() } }
+function pause(on) { if (on) cineEnd(); if (on && mode === 'play') { mode = 'pause'; Snd.duck(1); show(); $('resume').focus({ preventScroll: true }) } else if (!on && mode === 'pause') { mode = 'play'; Snd.duck(0); show() } }
 
 // ---------- dialogue ----------
 let tk = null;
@@ -1037,7 +1038,7 @@ function step(dt0) {
   runT += dt0;
   T += dt0; for (const h of ghosts) h.t += dt0; ghosts = ghosts.filter(h => h.t < GL);
   if ((cardT -= dt0) < 0 && !$('card').hidden) $('card').hidden = true;
-  if (cut) { cut.d = cut.d || (cut.me ? 1.05 : 1.25) * (T - cutEnd < 1.2 ? .5 : 1); cut.t += dt0; if (cut.t > cut.d) { const c = cut; cut = null; cutEnd = T; c.go(); if (nextSkill !== null) { const i = nextSkill; nextSkill = null; skill(i) } } return }
+  if (cut?.film) return; if (cut) { cut.d = cut.d || (cut.me ? 1.05 : 1.25) * (T - cutEnd < 1.2 ? .5 : 1); cut.t += dt0; if (cut.t > cut.d) { const c = cut; cut = null; cutEnd = T; c.go(); if (nextSkill !== null) { const i = nextSkill; nextSkill = null; skill(i) } } return }
   shake = max(0, shake - dt0 * 26); flash = max(0, flash - dt0 * 1.6); if (stop > 0) { stop -= dt0; return }
   const dt = dt0 * (B.slow > 0 ? .32 : 1) * (P.dead ? .4 : 1), fz = B.freeze > 0 || B.halt > 0 ? 0 : dt;
   if (phase === 'boss' && !boss?.mini) { fightT += dt0; if (fightT > 180) { top3 = top3 || score; score = min(score, top3) } } // no more points after three minutes, so nobody climbs the ladder by stalling
@@ -2645,5 +2646,25 @@ OMEN.evw = (t, q) => { const y = lanes[t.y], left = t.d - t.t; if (t.ev === 'tra
 OMEN.evz = t => { if (t.ev === 'train') evLane(t.y, () => train(lanes[t.y], PX - 20 - TRV * t.t)) };
 DEC.evcrash = (f, q, b) => evLane(lanes.indexOf(f.y) < 0 ? 2 : lanes.indexOf(f.y), G => { const o = clamp(1.25 - q * 1.25, 0, 1), im = has('ev_crash'); if (!im) return; for (let i = 0; i < 4; i++) { const x = PX - 60 + i * (W - PX + 100) * .3, k = ease(b * 7 - i * .3), w = min(230, (G + 6) * im.width / im.height); glow('255,140,50', x, f.y - 24, 80, .6 * o); pic('ev_crash', x, f.y + 3, w, { ay: 1, a: o, sy: .25 + .75 * k, fx: i % 2 }) } });
 WSHOT.evbomb = b => pic('ev_bomb', 0, 0, 24, { rot: -b.t * 9 });
-window.SHALL = { get ev() { return ev }, setEv: k => { evAsk = k }, AS, MODES, C2T, assist, hud, setLvl: v => { lvl = v }, why, Snd, rollCard, prize, get s() { return { mode, stage, skin, phase, st, score, hp: P.hp, lane: P.lane, want: P.want, gun: P.gun, kills, foes: foes.length, eb, tel, lanes, W, H, S, PX, bossHp: boss?.hp, bossMax: boss?.mh, boss, cds, ch, foesList: foes, items, helis, touch, y: P.y, roll, cam, beams, shots, B, cut, clicks, P } }, begin, skip: t => st = t, god: () => { P.hp = 5; P.inv = 9 }, tick(n) { for (let i = 0; i < n && mode === 'play'; i++) step(1 / 60) }, input(l, f) { if (l != null) P.want = l; held = f }, hitBoss: d => boss && hurtFoe(boss, d), skill, endTalk, nextLine, weekly, filmEnd, WKM, setSkin, draw, heliCall, give: k => take({ k }), move(i) { boss.m = i - 1; boss.c = 0 }, MOVES };
+
+// ---------- cut scenes: a short anime film over the fight, which stands still meanwhile. Shall's big skill once a stage, a boss's last skill every time: whole at first, later only its end ----------
+// Films load beside the game. One that is not there in time is simply left out, and the drawn cut-in comes instead
+const FILMS = new Set(["aday", "aden", "aria", "aur", "bubba", "caos", "dok", "dok2", "dra", "dra2", "evilos", "fuzzy", "genie", "gent", "gold", "ingil", "james", "joseph", "kaleb", "lily", "main", "masaru", "math", "meru", "moka", "nyx", "petros", "prin", "rael", "sh_academy", "sh_dragon", "sh_neon", "sh_pirate", "sh_saw", "sh_sorc", "shin", "sora", "spada", "storm", "yuna"]), CINE = {}, cineSeen = new Set; let cineOn = store.get('cine', 1), cineNow = null;
+function cineGet(ids) {
+  if (!cineOn || calm) ids = []; ids = ids.filter(i => FILMS.has(i));
+  for (const i in CINE) if (!ids.includes(i) && cineNow?.id !== i) { if (CINE[i].url) URL.revokeObjectURL(CINE[i].url); delete CINE[i]; delete Snd.buf['cs_' + i] }
+  for (const i of ids) if (!CINE[i]) { const c = CINE[i] = {}; Snd.get('cs_' + i); fetch(`art/cs/${i}.mp4`).then(r => { if (!r.ok) throw 0; return r.blob() }).then(b => { if (CINE[i] === c) c.url = URL.createObjectURL(b.type ? b : new Blob([b], { type: 'video/mp4' })) }).catch(() => { if (CINE[i] === c) delete CINE[i] }) }
+}
+function cinePlay(c, id, key = id) { // c: the cut-in it stands in for
+  const f = CINE[id]; if (!f?.url || !cineOn || cineNow) return; const v = $('cinev'), again = cineSeen.has(key); cineSeen.add(key); const me = cineNow = { id, c, t0: performance.now(), from: again ? 3.15 : 0 }; c.film = 1; c.d = c.d || 1.2;
+  $('cinet').innerHTML = '<b></b><i></i>'; $('cinet').firstChild.textContent = c.en; $('cinet').lastChild.textContent = c.jp; $('cine').classList.toggle('again', again); $('cine').style.setProperty('--wait', again ? '.1s' : '2.9s'); $('cine').hidden = false; v.muted = true; v.src = f.url;
+  const go = () => { if (cineNow !== me) return; try { if (me.from) v.currentTime = me.from } catch {} v.play().then(() => { if (cineNow === me) Snd.film('cs_' + id, .9, me.from) }).catch(() => { if (cineNow === me) cineEnd() }) }; v.readyState > 0 ? go() : v.addEventListener('loadedmetadata', go, { once: true });
+  me.w = setInterval(() => { const p = performance.now() - me.t0; if (p > 900 && v.currentTime <= me.from + .02 || p > 7500) cineEnd() }, 250);
+}
+function cineEnd() { const me = cineNow; if (!me) return; cineNow = null; clearInterval(me.w); $('cinev').pause(); $('cine').hidden = true; Snd.hush(); me.c.film = 0; me.c.t = me.c.d }
+$('cinev').addEventListener('ended', cineEnd); $('cinev').addEventListener('error', () => { if (cineNow) cineEnd() }); const cineSkip = e => { if (!cineNow) return; e.preventDefault(); e.stopImmediatePropagation(); if (performance.now() - cineNow.t0 > 350 && !e.repeat) cineEnd() };
+addEventListener('keydown', cineSkip, true); $('cine').addEventListener('pointerdown', cineSkip, true); document.addEventListener('visibilitychange', () => { if (document.hidden) cineEnd() });
+const cineShow = () => { $('pcine').setAttribute('aria-checked', !!cineOn); $('pcine').querySelector('b').textContent = cineOn ? 'On' : 'Off' }; $('pcine').onclick = () => { cineOn = cineOn ? 0 : 1; store.set('cine', cineOn); Snd.play('click', .5); cineShow(); cineGet(cineIds()) }; cineShow();
+const cineIds = () => ['sh_' + SKINS[skin].id, stage === WK ? WEEK.boss : SG(stage).boss, ...(stage !== WK && SG(stage).duo ? [SG(stage).duo] : [])];
+window.SHALL = { get cine() { return { now: cineNow?.id, have: Object.keys(CINE).filter(i => CINE[i].url) } }, cineEnd, get ev() { return ev }, setEv: k => { evAsk = k }, AS, MODES, C2T, assist, hud, setLvl: v => { lvl = v }, why, Snd, rollCard, prize, get s() { return { mode, stage, skin, phase, st, score, hp: P.hp, lane: P.lane, want: P.want, gun: P.gun, kills, foes: foes.length, eb, tel, lanes, W, H, S, PX, bossHp: boss?.hp, bossMax: boss?.mh, boss, cds, ch, foesList: foes, items, helis, touch, y: P.y, roll, cam, beams, shots, B, cut, clicks, P } }, begin, skip: t => st = t, god: () => { P.hp = 5; P.inv = 9 }, tick(n) { for (let i = 0; i < n && mode === 'play'; i++) step(1 / 60) }, input(l, f) { if (l != null) P.want = l; held = f }, hitBoss: d => boss && hurtFoe(boss, d), skill, endTalk, nextLine, weekly, filmEnd, WKM, setSkin, draw, heliCall, give: k => take({ k }), move(i) { boss.m = i - 1; boss.c = 0 }, MOVES };
 }
