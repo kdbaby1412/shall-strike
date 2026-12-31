@@ -568,7 +568,7 @@ const pose = () => { const K = SKINS[skin], ow = P.dead ? .05 : .45 - P.ow; if (
 // ---------- flow ----------
 function reset() { mate2 = null; starA = []; starN = 0; boss = null; segs = []; decor = []; foes = []; bul = []; eb = []; fx = []; parts = []; items = []; tel = []; acts = []; ghosts = []; words = []; helis = []; bolts = []; saws = []; dec = []; for (const k in B) B[k] = 0; cut = null; nextSkill = null; imp = null; combo = 0; stop = 0; roll = 1; cam = 0; made = [140, 60, -100]; clicks = 0; held = false; P.dead = 0; P.hop = 0; P.shield = 0; P.ow = 0; P.ev = P.er = P.tap = P.leap = 0; P.lane = P.want = 2 }
 // ---------- a newer version is out: refresh once, on the way out of a stage or between two, never during one ----------
-const VER = 'b15e2c602f7f'; let newer = '', verAt = 0;
+const VER = 'c167291bbf13'; let newer = '', verAt = 0;
 const verAsk = () => { if (!CLOUD || newer || Date.now() - verAt < 60000) return; verAt = Date.now(); fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = t.trim(); let was = ''; try { was = sessionStorage.getItem('shall-upd') } catch { was = t } if (/^[0-9a-f]{12}$/.test(t) && t !== VER && was !== t) newer = t }).catch(() => {}) };
 function renew(s) { if (!newer) return false; try { sessionStorage.setItem('shall-upd', newer); if (s != null) sessionStorage.setItem('shall-go', s) } catch { return false } newer = ''; location.reload(); return true }
 // tells the server where the player is, about once a minute while the page is looked at. Only the owner of the game sees it
@@ -1986,7 +1986,7 @@ const tops = (a, b, n) => { const m = new Map; for (const x of [...Array.isArray
 function join(a, b) { // the better of both in everything; a's choices of name, outfit and level
   a = obj(a); b = obj(b); const o = { stage: num(max(num(a.stage), num(b.stage)), 9), best: max(num(a.best), num(b.best)), gift10: max(num(a.gift10, 1), num(b.gift10, 1)), cards: {}, songs: {}, ladder: {}, scrap: {} };
   for (const c of CARDS) { const n = max(num(obj(a.cards)[c.id], 9999), num(obj(b.cards)[c.id], 9999)); if (n) o.cards[c.id] = n; const x = min(max(0, n - 1), max(num(obj(a.scrap)[c.id], 9999), num(obj(b.scrap)[c.id], 9999))); if (x) o.scrap[c.id] = x }
-  for (let i = 0; i < 21; i++) { if (obj(a.songs)[i] || obj(b.songs)[i]) o.songs[i] = 1; const l = tops(obj(a.ladder)[i], obj(b.ladder)[i], 10); if (l.length) o.ladder[i] = l }
+  for (let i = 0; i < 31; i++) { if (obj(a.songs)[i] || obj(b.songs)[i]) o.songs[i] = 1; const l = tops(obj(a.ladder)[i], obj(b.ladder)[i], 10); if (l.length) o.ladder[i] = l }
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (/^wk-[a-z0-9]{2,16}$/.test(k)) { const x = obj(a[k]), y = obj(b[k]), at = [num(x.at, 9e15), num(y.at, 9e15)].filter(Boolean); o[k] = { best: max(num(x.best), num(y.best)), won: max(num(x.won), num(y.won)), tries: max(num(x.tries), num(y.tries)), list: tops(x.list, y.list, 20) }; if (at.length) o[k].at = min(...at) }
   for (const k of ['dq', 'dw']) { const q = mJoin(a[k], b[k]); if (q) o[k] = q } { const q = fJoin(a.feats, b.feats); if (q) o.feats = q }
   const p = k => a[k] ?? b[k]; if (p('name') != null) o.name = tidy(String(p('name'))); if (p('wkseen') != null) o.wkseen = String(p('wkseen')).slice(0, 16); if (HELP[p('assist')]) o.assist = p('assist'); o.skin = num(p('skin'), SKINS.length - 1); o.mode = p('mode') == null ? 1 : num(p('mode'), MODES.length - 1); o.last = num(p('last'), 9); return o;

@@ -73,7 +73,7 @@ async function weeklyScore(req, db) {
 // The browser turns the password into a key first (PBKDF2), so the password itself never comes here. Only a salted hash of that key is stored, and only a hash of each login token.
 const PRIV = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }; // no other website may read these answers
 const priv = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: PRIV });
-const SAVE = 24000, KEEP = 180 * 864e5, DEVICES = 10; // size of a save, how long an unused login lasts, logins per account
+const SAVE = 60000, KEEP = 180 * 864e5, DEVICES = 10; // size of a save, how long an unused login lasts, logins per account
 let ready3 = null;
 const table3 = db => ready3 ??= db.batch([
   db.prepare('CREATE TABLE IF NOT EXISTS accounts (uid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, name TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, pid TEXT NOT NULL UNIQUE, data TEXT NOT NULL, rev INTEGER NOT NULL, made INTEGER NOT NULL, at INTEGER NOT NULL)'),
@@ -86,6 +86,12 @@ const same = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.leng
 const HEX32 = { test: v => typeof v === 'string' && /^[0-9a-f]{32}$/.test(v) }, HEX64 = { test: v => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v) }, isId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{3,16}$/.test(v);
 const isSave = d => d && typeof d === 'object' && !Array.isArray(d);
 
+// A win over a stage of Chapter 3 is kept in `songs`. An older page dropped those, so they are filled in from the world ranking, which only holds wins
+async function whole3(db, a) {
+  const d = JSON.parse(a.data), r = await db.prepare('SELECT MAX(stage) AS top FROM scores WHERE id = ?1 AND stage > 20').bind(a.pid).first();
+  if (r?.top) { d.songs = { ...(isSave(d.songs) ? d.songs : {}) }; for (let i = 21; i <= r.top; i++) d.songs[i] = 1 }
+  return d;
+}
 async function login(db, uid) {
   const token = fresh(32), now = Date.now();
   await db.batch([
@@ -119,7 +125,7 @@ async function account(p, req, url, env) {
     }
     const a = await db.prepare('SELECT * FROM accounts WHERE id = ?1').bind(id).first();
     if (!await known(db, a, b.key)) return priv({ error: 'wrong' }, 401); // the same answer for a wrong ID and a wrong password
-    return priv({ token: await login(db, a.uid), id: a.name, pid: a.pid, rev: a.rev, data: JSON.parse(a.data) });
+    return priv({ token: await login(db, a.uid), id: a.name, pid: a.pid, rev: a.rev, data: await whole3(db, a) });
   }
   // everything below needs a login
   const token = (req.headers.get('authorization') || '').replace(/^Bearer /, ''), th = HEX64.test(token) ? await sha(token) : '', now = Date.now();
@@ -127,12 +133,12 @@ async function account(p, req, url, env) {
   if (!a) return priv({ error: 'login' }, 401);
   if (p === '/api/account' && req.method === 'GET') {
     if (now - a.seen > 864e5) await db.prepare('UPDATE sessions SET at = ?2 WHERE hash = ?1').bind(th, now).run();
-    return priv({ id: a.name, pid: a.pid, rev: a.rev, data: JSON.parse(a.data), ...(await isAdmin(db, a.uid) ? { admin: 1 } : {}) });
+    return priv({ id: a.name, pid: a.pid, rev: a.rev, data: await whole3(db, a), ...(await isAdmin(db, a.uid) ? { admin: 1 } : {}) });
   }
   if (p === '/api/account' && req.method === 'PUT') { // a save counts only if it was made from the newest one; otherwise the browser gets that one, joins both and tries again
     if (!Number.isInteger(b.rev) || !isSave(b.data) || JSON.stringify(b.data).length > SAVE) return priv({ error: 'fields' }, 400);
     const r = await db.prepare('UPDATE accounts SET data = ?1, rev = rev + 1, at = ?2 WHERE uid = ?3 AND rev = ?4 RETURNING rev').bind(JSON.stringify(b.data), now, a.uid, b.rev).first();
-    if (!r) { const n = await db.prepare('SELECT rev, data FROM accounts WHERE uid = ?1').bind(a.uid).first(); return priv({ error: 'older', rev: n.rev, data: JSON.parse(n.data) }, 409) }
+    if (!r) { const n = await db.prepare('SELECT rev, data FROM accounts WHERE uid = ?1').bind(a.uid).first(); return priv({ error: 'older', rev: n.rev, data: await whole3(db, { data: n.data, pid: a.pid }) }, 409) }
     if (HEX32.test(b.from) && b.from !== a.pid && !await db.prepare('SELECT 1 AS x FROM accounts WHERE pid = ?1').bind(b.from).first()) { await db.batch(moveRows(db, b.from, a.pid)); await moveWallet(db, b.from, a.pid) }
     return priv({ rev: r.rev });
   }
