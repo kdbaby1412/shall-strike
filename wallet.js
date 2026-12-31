@@ -1,6 +1,6 @@
 // The rules of Shall's vending machine. The server uses this file; a copy of the game without a server plays by the same rules on the device.
 export const COST = 50, SURE = 50, HELLO = 150, CAP = 3000; // tabs for one can, three stars or better within so many cans, tabs for making an account, most tabs from wins and spare cards in one day
-export const RATE = [0, 63, 30, 5, 2], BACK = [0, 15, 20, 35, 65], WIN = [15, 20, 30, 45, 65], SPARE = { normal: 10, rare: 15, legendary: 45, ultra: 105 }; // chances by stars, tabs for the same friend again, for a win (Easy, Normal, Hard, Maniac, weekly boss), for a spare card
+export const RATE = [0, 63, 30, 5, 2], BACK = [0, 15, 20, 35, 65], WIN = [18, 24, 36, 54, 65], SPARE = { normal: 10, rare: 15, legendary: 45, ultra: 105 }; // chances by stars, tabs for the same friend again, for a win (Easy, Normal, Hard, Maniac, weekly boss), for a spare card
 export const LOSE = [[2, 4], [3, 6], [4, 8], [6, 12], [8, 16]], PITY = 50; // for a run she lost or left, by level: before the boss, at the boss. At most PITY of these a day, so losing on purpose is no job
 export const QUEST = [10, 15, 20, 15]; // for the three jobs of the day, and for having done all three
 export const WEEK = [50, 50, 60, 60, 80]; // for the four missions of the week, and for having done all four: 300
