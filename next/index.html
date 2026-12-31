@@ -460,6 +460,9 @@ dialog#soon{width:min(1080px,100vw)}#soon>p{margin:0 0 6px}#soonl h3{font:400 22
 <style>/* a gift box with several things */
 #gin .many{list-style:none;margin:0;padding:0;display:grid;gap:8px;width:100%;max-height:min(46vh,340px);overflow:auto}#gin .many li{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:#fff;border:2px solid #17102b;padding:6px 12px 6px 6px;color:#17102b}#gin .many img{width:54px;height:54px;object-fit:cover;object-position:50% 20%;display:block}#gin .many img.tk{object-fit:contain;object-position:50%}#gin .many b{display:block;font:400 18px/1.15 var(--big)}#gin .many small{font-size:14.5px}#gift.many>img{max-height:120px;width:auto}
 @media(max-height:460px){#gift.many>img{display:none}#gin .many{max-height:29vh}#gift.many #gnote,#gift.many .big{margin:0;line-height:1.1}}</style>
+<style>/* two bosses, two bars */
+#boss2{grid-column:1/-1;display:grid;grid-template-columns:62px minmax(0,1fr);gap:0 12px;align-items:center;margin-top:5px}#boss2[hidden]{display:none}#b2face{width:46px;height:46px;justify-self:end;background:var(--bc) 50% 20%/cover;border:3px solid #fff;transform:skewX(-6deg)}#b2name{display:block;font:400 15px/1.2 var(--big);text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink)}#boss.pair .bar{height:15px}
+@media(max-height:460px){#boss2{grid-template-columns:44px minmax(0,1fr);margin-top:2px}#b2face{width:34px;height:34px;border-width:2px}#b2name{font-size:12.5px}#boss.pair .bar{height:12px}}@media(orientation:portrait) and (max-width:700px){#b2face{width:38px;height:38px}}</style>
 </head>
 <body>
 <div id="game"><canvas id="c" aria-label="Shall Strike game screen"></canvas></div>
@@ -472,7 +475,7 @@ dialog#soon{width:min(1080px,100vw)}#soon>p{margin:0 0 6px}#soonl h3{font:400 22
     <button id="bmute" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM16 8h2v8h-2zM20 5h2v14h-2z"/></svg></button>
     <button id="bpause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button>
   </div>
-  <div id="boss" hidden><div id="bface"></div><div><p><span id="bname"></span><span id="btitle"></span><span id="bhp"></span></p><div class="bar"><i></i></div></div></div>
+  <div id="boss" hidden><div id="bface"></div><div><p><span id="bname"></span><span id="btitle"></span><span id="bhp"></span></p><div class="bar"><i></i></div></div><div id="boss2" hidden><div id="b2face"></div><div><span id="b2name"></span><div class="bar"><i></i></div></div></div></div>
   <div id="hint"></div>
   <div id="skills"><button id="s2" hidden><i></i><kbd data-k="2">S</kbd><u><b></b><b></b></u><em></em><small></small></button><button id="s0" style="--c:#ff3a68"><i></i><kbd data-k="0">A</kbd><u><b></b><b></b><b></b></u><small></small></button><button id="s1" style="--c:#35e0a0"><i></i><kbd data-k="1">D</kbd><u><b></b><b></b><b></b></u><small></small></button></div>
 </div>
@@ -521,7 +524,7 @@ dialog#soon{width:min(1080px,100vw)}#soon>p{margin:0 0 6px}#soonl h3{font:400 22
     <div class="sk" id="ske"><i><kbd data-k="1">D</kbd></i><b></b><span></span></div>
     <button id="sup" aria-label="Change who comes with me"><i><kbd data-k="2">S</kbd></i><b></b><u></u><span></span><em>Change</em></button>
     <div id="modebox"><div id="modes" role="group" aria-label="Choose a difficulty"></div><p id="mline"></p></div>
-    <div><div id="chap" role="group" aria-label="Choose a chapter"><button>Chapter 1</button><button>Chapter 2</button><i>Beat Stage 10 first. I did.</i></div><div id="snrow"><p id="sname"></p><button id="tipb" type="button" aria-label="Who helps in this stage?" aria-expanded="false">?</button><div id="tips" hidden></div></div><div id="stages" role="group" aria-label="Choose a stage"></div></div>
+    <div><div id="chap" role="group" aria-label="Choose a chapter"><button>Chapter 1</button><button>Chapter 2</button><button>Chapter 3</button><i>Beat Stage 10 first. I did.</i></div><div id="snrow"><p id="sname"></p><button id="tipb" type="button" aria-label="Who helps in this stage?" aria-expanded="false">?</button><div id="tips" hidden></div></div><div id="stages" role="group" aria-label="Choose a stage"></div></div>
     <div class="row"><button class="go" id="fight">Go</button><button class="go alt" id="back">Back</button></div>
     <ul class="how"><li class="only-mouse"><b>↑ ↓</b> jump. <b data-k="f">Space</b><span class="only-key"> or <b>click</b></span> big beam. <b data-k="0">A</b> <b data-k="1">D</b> skills. <b data-k="2">S</b> friend.</li><li class="only-touch"><b>Slide up or down.</b> I jump, dodge and fire.</li></ul>
   </div>

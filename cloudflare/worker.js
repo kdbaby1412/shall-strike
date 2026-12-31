@@ -21,7 +21,7 @@ const table = db => ready ??= db.batch([
 
 async function ladder(url, db) {
   const stage = Number(url.searchParams.get('stage') || NaN), id = url.searchParams.get('id') || '';
-  if (!whole(stage, 0, 20) || stage === 10) return json({ error: 'stage' }, 400);
+  if (!whole(stage, 0, 30) || stage === 10) return json({ error: 'stage' }, 400);
   const { results } = await db.prepare('SELECT id, name, skin, score FROM scores WHERE stage = ? ORDER BY score DESC, at LIMIT 10').bind(stage).all();
   return json({ rows: results.map(r => ({ n: r.name, k: r.skin, s: r.score, me: r.id === id })) }); // player ids stay on the server
 }
@@ -29,7 +29,7 @@ async function ladder(url, db) {
 async function score(req, db) {
   const text = await req.text(); if (text.length > 1000) return json({ error: 'size' }, 400);
   let b; try { b = JSON.parse(text) } catch { return json({ error: 'json' }, 400) }
-  if (!b || !/^[0-9a-f]{32}$/.test(b.id) || !whole(b.stage, 0, 20) || b.stage === 10 || !whole(b.skin, 0, 5) || !whole(b.score, 1, MAX)) return json({ error: 'fields' }, 400);
+  if (!b || !/^[0-9a-f]{32}$/.test(b.id) || !whole(b.stage, 0, 30) || b.stage === 10 || !whole(b.skin, 0, 5) || !whole(b.score, 1, MAX)) return json({ error: 'fields' }, 400);
   await db.prepare('INSERT INTO scores (stage, id, name, skin, score, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (stage, id) DO UPDATE SET name = excluded.name, skin = excluded.skin, score = excluded.score, at = excluded.at WHERE excluded.score >= scores.score').bind(b.stage, b.id, cleanName(b.name), b.skin, b.score, Date.now()).run();
   const r = await db.prepare('SELECT COUNT(*) + 1 AS rank FROM scores WHERE stage = ?1 AND score > (SELECT score FROM scores WHERE stage = ?1 AND id = ?2)').bind(b.stage, b.id).first();
   return json({ rank: r.rank });
@@ -217,7 +217,7 @@ function give(w, g) {
 const PLACES = ['menu', 'stage', 'boss', 'pause', 'machine', 'weekly', 'bye'], HERE = 150000;
 async function here(req, url, env) {
   const db = env.DB, from = req.headers.get('origin'); if (from && from !== url.origin) return priv({ error: 'origin' }, 403); if (req.method !== 'POST') return priv({ error: 'method' }, 405);
-  const b = await body(req, 300); if (!b || !HEX32.test(b.pid) || !PLACES.includes(b.p) || !whole(b.s, -1, 20) || !whole(b.l, 0, 3)) return priv({ error: 'fields' }, 400); await table4(db); const now = Date.now();
+  const b = await body(req, 300); if (!b || !HEX32.test(b.pid) || !PLACES.includes(b.p) || !whole(b.s, -1, 30) || !whole(b.l, 0, 3)) return priv({ error: 'fields' }, 400); await table4(db); const now = Date.now();
   if (b.p === 'bye') await db.prepare('DELETE FROM online WHERE pid = ?1').bind(b.pid).run();
   else await db.prepare('INSERT INTO online (pid, at, since, place, stage, lvl) VALUES (?1, ?2, ?2, ?3, ?4, ?5) ON CONFLICT (pid) DO UPDATE SET since = CASE WHEN online.at < ?6 THEN excluded.since ELSE online.since END, at = excluded.at, place = excluded.place, stage = excluded.stage, lvl = excluded.lvl').bind(b.pid, now, b.p, b.s, b.l, now - HERE).run();
   const box = b.p === 'bye' ? 0 : (await db.prepare('SELECT COUNT(*) AS n FROM gifts WHERE pid = ?1 AND box = 1 AND seen IS NULL').bind(b.pid).first()).n; return priv({ ok: 1, box }); // a box that came meanwhile is found without a reload
