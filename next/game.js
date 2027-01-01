@@ -571,7 +571,7 @@ const pose = () => { const K = SKINS[skin], ow = P.dead ? .05 : .45 - P.ow; if (
 // ---------- flow ----------
 function reset() { mate2 = null; starA = []; starN = 0; boss = null; segs = []; decor = []; foes = []; bul = []; eb = []; fx = []; parts = []; items = []; tel = []; acts = []; ghosts = []; words = []; helis = []; bolts = []; saws = []; dec = []; for (const k in B) B[k] = 0; cut = null; nextSkill = null; imp = null; combo = 0; stop = 0; roll = 1; cam = 0; made = [140, 60, -100]; clicks = 0; held = false; P.dead = 0; P.hop = 0; P.shield = 0; P.ow = 0; P.ev = P.er = P.tap = P.leap = 0; P.lane = P.want = 2 }
 // ---------- a newer version is out: refresh once, on the way out of a stage or between two, never during one ----------
-const VER = '8ae177b9133f'; let newer = '', verAt = 0;
+const VER = '34c680a5b2b4'; let newer = '', verAt = 0;
 const verAsk = () => { if (!CLOUD || newer || Date.now() - verAt < 60000) return; verAt = Date.now(); fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = t.trim(); let was = ''; try { was = sessionStorage.getItem('shall-upd') } catch { was = t } if (/^[0-9a-f]{12}$/.test(t) && t !== VER && was !== t) newer = t }).catch(() => {}) };
 function renew(s) { if (!newer) return false; try { sessionStorage.setItem('shall-upd', newer); if (s != null) sessionStorage.setItem('shall-go', s) } catch { return false } newer = ''; location.reload(); return true }
 // tells the server where the player is, about once a minute while the page is looked at. Only the owner of the game sees it
@@ -703,6 +703,7 @@ function scList() {
 function scenes() {
   const L = scList(), all = L.flatMap(x => x[1]), n = all.filter(x => x.ok).length; $('acount').textContent = `${n} of ${all.length} cut scenes found`;
   $('scenes').innerHTML = `<p class="key">Tap one. Sit down. Admire me.</p>` + L.map(([h, l]) => `<h3>${h}</h3><ul>${l.map(x => `<li><button data-i="${x.id}" class="${x.ok ? '' : 'no'}" ${x.ok ? '' : 'disabled'}><span>${x.ok ? `<img src="art/cs/${x.id}_t.jpg" alt="" loading="lazy"><i></i>` : '<b>?</b>'}</span><em>${x.ok ? x.t : 'Not yet'}</em><small>${x.ok ? x.n : x.how}</small></button></li>`).join('')}</ul>`).join('');
+  for (const m of $('scenes').querySelectorAll('img')) { const u = m.getAttribute('src'); let n = 0; const ok = () => m.classList.add('in'); m.onload = ok; if (m.complete && m.naturalWidth) ok(); m.onerror = () => { if (++n > 6 || !m.isConnected) return; setTimeout(() => { m.loading = 'eager'; m.src = n === 3 ? u.replace('_t.', '.') : `${u}?r=${n}` }, 500 * n) } } // a picture that does not arrive is asked for again, and stays unseen until it is there
   for (const b of $('scenes').querySelectorAll('button:not(:disabled)')) b.onclick = () => scPlay(all.find(x => x.id === b.dataset.i), b);
 }
 async function scPlay(x, b) { // cineAsk: a film that was asked for plays also when films in fights are switched off
